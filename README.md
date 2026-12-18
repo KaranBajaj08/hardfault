@@ -6,7 +6,7 @@ A free, public learning resource for embedded systems and firmware engineering�
 
 ## Project status
 
-The website is live at **[hardfault.pages.dev](https://hardfault.pages.dev)** on Cloudflare Pages Free.
+Explore the learning roadmap at **[hardfault.pages.dev](https://hardfault.pages.dev)** on Cloudflare Pages Free.
 
 Read the first chapter: **[Bit manipulation](https://hardfault.pages.dev/c-and-cpp/bit-manipulation/)**. Pushes to `main` automatically build and publish updates.
 
@@ -14,7 +14,7 @@ See [the project plan](PROJECT_PLAN.md) for requirements, architecture, content 
 
 ## Chapters
 
-- [Bit manipulation — from truth tables to register fields](src/content/docs/c-and-cpp/bit-manipulation.md): Boolean logic, C operators, masks, flags, field updates, and exercises.
+- [Bit manipulation — from truth tables to register fields](src/content/docs/c-and-cpp/bit-manipulation.mdx): Boolean logic, C operators, masks, flags, field updates, and exercises.
 
 The chapter's runnable C examples live in `examples/bit-manipulation/basics.c`. Build and run them from the repository root:
 

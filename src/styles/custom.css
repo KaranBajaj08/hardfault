@@ -9,7 +9,17 @@
   --sl-color-accent: #006b56;
   --sl-color-accent-high: #064b3b;
 }
-.site-title { font-weight: 800; letter-spacing: -0.04em; }
+.site-title { gap: 0.45rem; font-weight: 800; letter-spacing: -0.04em; }
+.site-title::before {
+  content: "";
+  flex: none;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  background: url('/hardfault-chip.svg') center / contain no-repeat;
+}
+@media print {
+  .site-title::before { display: none; }
+}
 .sl-markdown-content table { width: 100%; }
 .sl-markdown-content details:not(.not-content *) {
   padding: 1rem 1.25rem;

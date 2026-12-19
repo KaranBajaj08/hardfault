@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-labelledby="title">
+  <title id="title">HardFault microcontroller logo</title>
+  <path fill="none" stroke="#328770" stroke-width="2.4" stroke-linecap="round"
+        d="M10 2.5v5m6-5v5m6-5v5M10 24.5v5m6-5v5m6-5v5M2.5 10h5m-5 6h5m-5 6h5m17-12h5m-5 6h5m-5 6h5"/>
+  <path fill="#123E37" d="M10 5.5h13.5a3 3 0 0 1 3 3v15a3 3 0 0 1-3 3h-15a3 3 0 0 1-3-3V10Z"/>
+  <path fill="#FAF5E8" d="M10.5 10h3v4.5h5V10h3v12h-3v-4.5h-5V22h-3Z"/>
+</svg>

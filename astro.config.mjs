@@ -9,7 +9,7 @@ export default defineConfig({
     starlight({
       title: 'HardFault',
       description: 'Free embedded systems and firmware learning, bit by bit.',
-      favicon: '/favicon.svg',
+      favicon: '/hardfault-chip.svg',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/KaranBajaj08/hardfault' }],
       editLink: { baseUrl: 'https://github.com/KaranBajaj08/hardfault/edit/main/' },
       customCss: ['./src/styles/custom.css'],

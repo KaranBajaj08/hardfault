@@ -171,6 +171,7 @@ With a 32-bit `unsigned int`, the shift count must be between **0 and 31**. A co
 9. [Clear the lowest set bit](#clear-the-lowest-set-bit)
 10. [Check whether an unsigned value is a power of two](#check-whether-an-unsigned-value-is-a-power-of-two)
 11. [Check memory alignment and align an address up or down](#check-memory-alignment-and-align-an-address-up-or-down)
+12. [Wrap an index in a power-of-two ring buffer](#wrap-an-index-in-a-power-of-two-ring-buffer)
 
 The snippets use `<stdint.h>` (and `<stdbool.h>` for `bool`), unsigned operands, and a target with 8-bit bytes and 32-bit `unsigned int`. Each example is independent. Most diagrams show just the low eight bits; omitted upper bits are zero unless noted. Binary patterns in the diagrams are illustrations. A suffix of `u`, as in `0x2Cu`, makes the literal unsigned.
 
@@ -398,6 +399,33 @@ if (addr <= UINTPTR_MAX - mask) {
 In a bump allocator, align the next available address **up** so the allocation starts at or after the current position. Those extra bytes are padding. Check that both the padding and the requested allocation fit in the remaining buffer. Aligning **down** is useful for finding a containing block’s start, not for picking the next free address.
 
 If the caller supplies the alignment, reject zero or a non-power-of-two before constructing the mask. These formulas operate on integer addresses; they don’t make an out-of-bounds address usable. See [Memory Addressing & Alignment](../memory-addressing/) for an interactive byte grid.
+
+### Wrap an index in a power-of-two ring buffer
+
+An 8-slot ring buffer has indices 0 through 7. After slot 7, the next index should be 0. You can write that as `(index + 1u) % 8u`. Because 8 is a power of two, you can also keep just the low three bits with `& 7u`. Those bits hold the remainder when you divide by 8, just as in the [alignment check](#check-memory-alignment-and-align-an-address-up-or-down).
+
+```text
+Mask (8 - 1)       0 1 1 1
+
+Slot 6:  6 + 1     0 1 1 1
+AND with mask      0 1 1 1   → slot 7
+
+Slot 7:  7 + 1     1 0 0 0
+AND with mask      0 0 0 0   → slot 0
+```
+
+```c
+enum { CAPACITY = 8 };
+
+unsigned next_index(unsigned index)
+{
+    return (index + 1u) & (CAPACITY - 1u);
+}
+```
+
+The same rule works with 4, 16, or any other nonzero power-of-two capacity. It doesn’t work with a capacity of 6: moving from slot 1 should give slot 2, but `2u & (6u - 1u)` gives 0. Use modulo or an explicit wrap check for other capacities.
+
+This only moves an index. A ring buffer still needs a separate rule for telling full from empty.
 
 ### Test: AND, then compare with zero
 

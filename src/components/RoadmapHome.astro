@@ -15,20 +15,15 @@ const tracks = [
   { key: 'protocols', label: 'Protocols' },
   { key: 'cortex-m', label: 'ARM Cortex-M' },
   { key: 'assembly', label: 'Assembly basics' },
+  { key: 'tools', label: 'Interactive tools', mark: '↗' },
 ];
 const catalog = tracks.map((track, i) => ({ ...track, topics: groups[i] }));
-const lanes = [['c', 'labs'], ['hardware', 'cortex-m', 'assembly'], ['os', 'protocols']];
+const lanes = [['tools', 'c', 'labs'], ['hardware', 'cortex-m', 'assembly'], ['os', 'protocols']];
 const symbols = ['{ }', '▤', '⇄'];
 const total = groups.flat().length;
-const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-protocol' ? 'Quick guide' : (id === 'compile-c' || id === 'addressing') ? 'Interactive' : 'Planned';
+const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-protocol' ? 'Quick guide' : (id === 'compile-c' || id === 'addressing' || id === 'layout') ? 'Interactive' : 'Planned';
 ---
 <div class="hf-home not-content">
-  <nav class="tool-links" aria-label="Interactive tools">
-    <span>Interactive tools</span>
-    <a href={lab}>Compiler Playground <span aria-hidden="true">↗</span></a>
-    <a href={lab + '#memory'}>Interactive Memory Map <span aria-hidden="true">↗</span></a>
-    <a href={addressing}>Memory Addressing &amp; Alignment <span aria-hidden="true">↗</span></a>
-  </nav>
   <section id="mind-map" class="map" aria-labelledby="map-title">
     <header class="map-heading">
       <div><span class="eyebrow">ROADMAP</span><h2 id="map-title">Topic map</h2></div>
@@ -45,7 +40,7 @@ const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-proto
             const branch = catalog.find(t => t.key === key)!;
             return (
               <section class="map-branch" data-branch={key} aria-labelledby={`branch-${key}`}>
-                <h3 id={`branch-${key}`}><span class="branch-symbol" aria-hidden="true">{symbols[i]}</span>{branch.label}</h3>
+                <h3 id={`branch-${key}`}><span class="branch-symbol" aria-hidden="true">{'mark' in branch ? branch.mark : symbols[i]}</span>{branch.label}</h3>
                 <ul class="map-leaves">
                   {branch.topics.map(t => (
                     <li>
@@ -188,11 +183,6 @@ const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-proto
   :global(body:has(.hf-home) .hero + .sl-markdown-content) { margin-top:0; }
   .hf-home { --ink:#172f27; --quiet:#42584d; --green:#19583e; --border:#c8d6c5; margin:0 auto; max-width:74rem; }
   .hf-home :is(h2,h3,p) { margin:0; }
-  .tool-links { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 16px; }
-  .tool-links > span { color:var(--sl-color-gray-2); font:700 11px ui-monospace,monospace; text-transform:uppercase; letter-spacing:.08em; margin-inline-end:3px; }
-  .tool-links a { display:inline-flex; align-items:center; gap:7px; min-height:44px; border:1px solid #a9bfa9; border-radius:10px; padding:5px 11px; background:#eef5e9; color:#184634; font-size:13px; font-weight:700; text-decoration:none; }
-  .tool-links a:hover { background:#dfeedd; text-decoration:underline; }
-  @media(max-width:620px) { .tool-links > span { flex-basis:100%; } }
   .map,.topics { color:var(--ink); background:#f8faef; border:1px solid var(--border); border-radius:23px; padding:clamp(14px,3vw,30px); }
   .map { scroll-margin-top:5rem; background:radial-gradient(#cddbc8 1px,transparent 1px) 0 0 / 18px 18px,#f4f8ed; }
   .map-heading { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 20px; align-items:center; }

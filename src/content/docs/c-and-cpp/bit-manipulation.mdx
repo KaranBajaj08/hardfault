@@ -427,6 +427,12 @@ The same rule works with 4, 16, or any other nonzero power-of-two capacity. It d
 
 This only moves an index. A ring buffer still needs a separate rule for telling full from empty.
 
+#### When is masking faster?
+
+A ring buffer advances an index every time it adds or removes an item. If the capacity is only known at runtime, `% capacity` may need a divide instruction or, on a microcontroller without hardware divide, a library call. If you know the capacity is a power of two, you can compute `capacity - 1` when you set up the buffer, then use a bitwise AND each time the index moves.
+
+For a fixed capacity such as 8, an optimizing compiler usually turns unsigned `% 8u` into `& 7u` anyway. In that case, writing the mask by hand doesn’t make it faster. For a non-power-of-two buffer, if you always advance one slot at a time, you can increment the index and reset it to zero when it reaches capacity. That also avoids division.
+
 ### Test: AND, then compare with zero
 
 ```c

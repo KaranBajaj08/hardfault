@@ -1,0 +1,163 @@
+---
+import groups from './hardfault-topics.json';
+
+const lesson = '/c-and-cpp/bit-manipulation/';
+const branches = [
+  { key: 'c', label: 'C foundations', hint: 'Strings, lists, trees', mark: '{ }' },
+  { key: 'hardware', label: 'Memory & hardware', hint: 'Stack, registers, timers', mark: '▤' },
+  { key: 'os', label: 'OS & concurrency', hint: 'Tasks, interrupts, queues', mark: '⇄' },
+  { key: 'labs', label: 'Design labs', hint: 'Build it in C', mark: '⊕' },
+];
+const catalog = branches.map((branch, i) => ({ ...branch, topics: groups[i] }));
+---
+<div class="hf-home not-content">
+  <section class="map" aria-labelledby="map-title">
+    <div class="map-heading">
+      <div><span class="eyebrow">01 / LEARN</span><h2 id="map-title">Your learning map</h2></div>
+      <p>Pick a card to see where it leads.</p>
+    </div>
+    <div class="flow">
+      <button class="node primary" type="button" data-jump="bits"><strong>Bit manipulation</strong><small><i></i> Start here</small></button>
+      <span class="stem" aria-hidden="true">↓</span>
+      <button class="node primary" type="button" data-jump="arrays"><strong>Arrays & pointers</strong><small>Up next</small></button>
+      <svg class="fork" viewBox="0 0 800 58" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M400 0V22 M100 49V22H700V49 M300 22V49 M500 22V49 M94 42l6 8 6-8 M294 42l6 8 6-8 M494 42l6 8 6-8 M694 42l6 8 6-8" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="mobile-fork" aria-hidden="true"><b>↓</b> Pick a path</div>
+      <div class="branches">
+        {branches.map(b => (
+          <button class="node branch" type="button" data-track={b.key} aria-controls="topics" aria-pressed="false">
+            <span class="mark" aria-hidden="true">{b.mark}</span><strong>{b.label}</strong><small>{b.hint}</small>
+          </button>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="topics" class="topics" tabindex="-1" aria-labelledby="topic-heading">
+    <span class="eyebrow">02 / EXPLORE</span>
+    <h2 id="topic-heading">Browse all topics</h2>
+    <p>One lesson is ready. The rest show what’s planned.</p>
+    <div class="filters" aria-label="Filter by topic">
+      <button type="button" data-track="all" aria-pressed="true">All topics</button>
+      {branches.map(b => <button type="button" data-track={b.key} aria-pressed="false">{b.label}</button>)}
+    </div>
+    <div class="catalog">
+      {catalog.map(b => (
+        <section class="track" data-group={b.key} aria-label={b.label}>
+          <h3>{b.label}</h3>
+          {b.topics.map(t => (
+            <details id={t.id}>
+              <summary><span>{t.title}</span><span class:list={['status', { available: t.id === 'bits' }]}>{t.id === 'bits' ? 'Read now' : t.id === 'arrays' ? 'Up next' : 'Planned'}</span></summary>
+              <div class="detail">
+                <p>{t.desc}</p>
+                {t.prereqs.length > 0 && <p>Start with: {t.prereqs.map((dep, i) => <>{i ? ', ' : ''}<a href={`#${dep.id}`}>{dep.title}</a></>)}</p>}
+                {t.id === 'bits' && <a class="lesson" href={lesson}>Open lesson →</a>}
+                <label><input type="checkbox" data-studied={t.id} /> Mark as studied</label>
+              </div>
+            </details>
+          ))}
+        </section>
+      ))}
+    </div>
+  </section>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.hf-home');
+  if (root) {
+    const sections = [...root.querySelectorAll<HTMLElement>('[data-group]')];
+    const filters = [...root.querySelectorAll<HTMLButtonElement>('[data-track]')];
+    const topics = root.querySelector<HTMLElement>('#topics');
+    const key = 'hardfault-roadmap-v1';
+    let studied: Record<string, boolean> = {};
+    try { studied = JSON.parse(localStorage.getItem(key) ?? '{}') ?? {}; } catch {}
+    for (const box of root.querySelectorAll<HTMLInputElement>('[data-studied]')) {
+      const id = box.dataset.studied!;
+      box.checked = studied[id] === true;
+      box.addEventListener('change', () => {
+        studied[id] = box.checked;
+        try { localStorage.setItem(key, JSON.stringify(studied)); } catch {}
+      });
+    }
+    function selectTrack(track: string) {
+      sections.forEach(section => { section.hidden = track !== 'all' && track !== section.dataset.group; });
+      filters.forEach(filter => filter.setAttribute('aria-pressed', String(track === filter.dataset.track)));
+    }
+    function jumpToTopic(id: string) {
+      const detail = document.getElementById(id);
+      if (!(detail instanceof HTMLDetailsElement) || !root?.contains(detail)) return;
+      const track = detail.closest<HTMLElement>('[data-group]')?.dataset.group;
+      if (track) selectTrack(track);
+      detail.open = true;
+      detail.querySelector('summary')?.focus({ preventScroll: true });
+      detail.scrollIntoView({ block: 'center' });
+    }
+    filters.forEach(filter => filter.addEventListener('click', () => {
+      selectTrack(filter.dataset.track ?? 'all');
+      if (filter.classList.contains('branch')) {
+        topics?.focus({ preventScroll: true });
+        topics?.scrollIntoView({ block: 'start' });
+      }
+    }));
+    root.querySelectorAll<HTMLButtonElement>('[data-jump]').forEach(btn =>
+      btn.addEventListener('click', () => jumpToTopic(btn.dataset.jump ?? '')));
+    root.querySelectorAll<HTMLAnchorElement>('.detail a[href^="#"]').forEach(link =>
+      link.addEventListener('click', e => { e.preventDefault(); jumpToTopic(link.hash.slice(1)); }));
+  }
+</script>
+
+<style>
+  :global(body:has(.hf-home) .hero) { padding-block:clamp(26px,5vw,62px); }
+  .hf-home { --ink:#192e29; --quiet:#3e5750; --green:#176545; --border:#c7d3c1; margin:0 auto; max-width:69rem; }
+  .hf-home :is(h2,h3,p) { margin:0; }
+  .map,.topics { color:var(--ink); background:#f7faf2; border:1px solid var(--border); border-radius:22px; padding:clamp(16px,4vw,36px); }
+  .map { background:radial-gradient(#cddbc8 1px,transparent 1px) 0 0 / 17px 17px,#f5f9ef; }
+  .map-heading { display:flex; flex-wrap:wrap; justify-content:space-between; gap:5px 20px; align-items:end; }
+  .eyebrow { color:var(--green); font:700 12px ui-monospace,monospace; letter-spacing:.14em; }
+  h2 { font-size:clamp(25px,4vw,38px); line-height:1.15; letter-spacing:-.045em; }
+  p { color:var(--quiet); font-size:14px; }
+  .flow { margin:22px auto 0; text-align:center; }
+  button { cursor:pointer; font:inherit; color:inherit; }
+  .node { padding:10px 12px; background:#fefff9; border:1px solid #7e9c87; box-shadow:0 3px #bdccba; border-radius:11px; text-align:center; }
+  .node:hover,.node[aria-pressed="true"] { background:#e0efdc; border-color:var(--green); }
+  .node strong { display:block; font-size:15px; line-height:1.3; }
+  .node small { display:block; margin-top:3px; color:var(--quiet); font-size:12px; }
+  .primary { min-width:min(100%,230px); }
+  .primary i { display:inline-block; width:8px; height:8px; background:#20834e; border-radius:50%; margin-right:3px; }
+  .stem { display:block; margin:2px 0; color:var(--green); font-size:22px; line-height:29px; }
+  .mobile-fork { display:none; }
+  .fork { width:100%; display:block; height:47px; }
+  .fork path { stroke:#63836c; stroke-width:1.6; fill:none; stroke-linejoin:round; }
+  .branches { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+  .branch { min-height:89px; }
+  .mark { display:block; color:var(--green); font:700 20px/1.1 ui-monospace,monospace; margin-bottom:6px; }
+  .topics { margin-top:28px; scroll-margin-top:5rem; background:#fffdf6; }
+  .topics h2 { margin-bottom:6px; }
+  .filters { display:flex; flex-wrap:wrap; gap:7px; margin:16px 0; }
+  .filters button { border:1px solid #a4ad99; border-radius:30px; background:transparent; padding:6px 12px; font-size:13px; }
+  .filters button[aria-pressed="true"] { background:#214e3e; color:white; border-color:#214e3e; }
+  .catalog { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start; }
+  .track[hidden] { display:none; }
+  .catalog:has(.track[hidden]) { grid-template-columns:1fr; }
+  .track h3 { margin:7px 0; color:var(--green); font-size:15px; }
+  details { border-top:1px solid #dbe1d3; }
+  summary { display:grid; align-items:center; grid-template-columns:1fr auto; gap:6px; color:var(--ink); cursor:pointer; list-style:none; min-height:43px; font-size:14px; font-weight:650; }
+  summary::-webkit-details-marker { display:none; }
+  .status { color:#4f5b50; font-size:11px; font-weight:700; background:#eeefe6; border-radius:20px; padding:1px 8px; white-space:nowrap; }
+  .status.available { color:#135839; background:#dcefdc; }
+  .detail { padding:0 0 12px; }
+  .detail label { display:block; margin-top:5px; font-size:12px; cursor:pointer; }
+  .detail input { accent-color:var(--green); }
+  .detail a { color:var(--green); text-decoration:underline; }
+  .lesson { display:inline-block; margin-top:5px; font-weight:700; }
+  :focus-visible { outline:2px solid #176545; outline-offset:3px; }
+  @media(max-width:620px) {
+    .branches { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .branch { padding-inline:6px; }
+    .catalog { grid-template-columns:1fr; gap:10px; }
+    .fork { display:none; }
+    .mobile-fork { display:block; padding:5px 0 9px; font-size:12px; color:var(--green); }
+    .mobile-fork b { display:block; font-size:18px; line-height:22px; }
+  }
+</style>

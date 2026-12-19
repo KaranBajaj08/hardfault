@@ -1,0 +1,198 @@
+[
+  [
+    {
+      "id": "bits",
+      "title": "Bit manipulation",
+      "desc": "Masks, shifts, and register fields.",
+      "prereqs": []
+    },
+    {
+      "id": "arrays",
+      "title": "Arrays and pointers",
+      "desc": "Index an array and follow a pointer.",
+      "prereqs": []
+    },
+    {
+      "id": "arithmetic",
+      "title": "Pointer arithmetic",
+      "desc": "See what changes when a pointer moves.",
+      "prereqs": []
+    },
+    {
+      "id": "strings",
+      "title": "Strings in C",
+      "desc": "Character buffers, the null terminator, and bounds.",
+      "prereqs": []
+    },
+    {
+      "id": "matrix",
+      "title": "2D arrays and matrices",
+      "desc": "Rows, columns, and how they sit in memory.",
+      "prereqs": []
+    },
+    {
+      "id": "structs",
+      "title": "Structs",
+      "desc": "Group related values; see padding in a real layout.",
+      "prereqs": []
+    },
+    {
+      "id": "lists",
+      "title": "Linked lists",
+      "desc": "Connect nodes and reverse a list.",
+      "prereqs": []
+    },
+    {
+      "id": "trees",
+      "title": "Trees",
+      "desc": "Walk through a binary tree.",
+      "prereqs": []
+    }
+  ],
+  [
+    {
+      "id": "frames",
+      "title": "Function calls & stack frames",
+      "desc": "Sketch a call from main to foo and back.",
+      "prereqs": []
+    },
+    {
+      "id": "layout",
+      "title": "Memory layout & alignment",
+      "desc": "RAM vs. flash, stack vs. heap, and alignment.",
+      "prereqs": []
+    },
+    {
+      "id": "boot",
+      "title": "Boot & startup",
+      "desc": "Follow a microcontroller from reset to main.",
+      "prereqs": []
+    },
+    {
+      "id": "regs",
+      "title": "Registers & peripherals",
+      "desc": "Read and write hardware settings; GPIO, UART, I\u00b2C, and SPI.",
+      "prereqs": []
+    },
+    {
+      "id": "irq",
+      "title": "Interrupts",
+      "desc": "See what happens when a peripheral needs attention.",
+      "prereqs": []
+    },
+    {
+      "id": "hw-timer",
+      "title": "Hardware timers",
+      "desc": "Count ticks and trigger an interrupt.",
+      "prereqs": []
+    }
+  ],
+  [
+    {
+      "id": "tasks",
+      "title": "FreeRTOS tasks & scheduling",
+      "desc": "Follow a blocked task as it becomes ready, then runs.",
+      "prereqs": []
+    },
+    {
+      "id": "queues",
+      "title": "Queues",
+      "desc": "Pass data to a task without busy-waiting.",
+      "prereqs": []
+    },
+    {
+      "id": "sync",
+      "title": "Synchronization",
+      "desc": "Compare mutexes, semaphores, and atomics.",
+      "prereqs": []
+    },
+    {
+      "id": "race",
+      "title": "Interrupt race",
+      "desc": "See how an interrupt can mix an old sensor ID with a new reading.",
+      "prereqs": []
+    },
+    {
+      "id": "ring",
+      "title": "Ring buffers",
+      "desc": "Wrap around an array without moving the data.",
+      "prereqs": []
+    },
+    {
+      "id": "spsc",
+      "title": "Lock-free SPSC ring buffer",
+      "desc": "Hand data off between one producer and one consumer.",
+      "prereqs": []
+    },
+    {
+      "id": "mpmc",
+      "title": "MPMC ring buffer",
+      "desc": "Add multiple producers and consumers; start with a lock.",
+      "prereqs": []
+    },
+    {
+      "id": "pubsub",
+      "title": "Publish/subscribe",
+      "desc": "Deliver events to multiple interested subscribers.",
+      "prereqs": []
+    }
+  ],
+  [
+    {
+      "id": "allocator",
+      "title": "Fixed-pool memory allocator",
+      "desc": "Build alloc and free with a fixed buffer.",
+      "prereqs": [
+        {
+          "id": "arithmetic",
+          "title": "Pointer arithmetic"
+        },
+        {
+          "id": "layout",
+          "title": "Memory layout & alignment"
+        }
+      ]
+    },
+    {
+      "id": "timers",
+      "title": "Many software timers, one hardware timer",
+      "desc": "Track deadlines and decide what fires next.",
+      "prereqs": [
+        {
+          "id": "hw-timer",
+          "title": "Hardware timers"
+        },
+        {
+          "id": "tasks",
+          "title": "FreeRTOS tasks & scheduling"
+        }
+      ]
+    },
+    {
+      "id": "scheduler",
+      "title": "Cooperative scheduler",
+      "desc": "Wake delayed tasks, then pick the next ready one.",
+      "prereqs": [
+        {
+          "id": "tasks",
+          "title": "FreeRTOS tasks & scheduling"
+        }
+      ]
+    },
+    {
+      "id": "uart",
+      "title": "UART packet parser",
+      "desc": "Assemble and validate a frame across reads.",
+      "prereqs": [
+        {
+          "id": "regs",
+          "title": "Registers & peripherals"
+        },
+        {
+          "id": "ring",
+          "title": "Ring buffers"
+        }
+      ]
+    }
+  ]
+]

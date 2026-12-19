@@ -2,6 +2,7 @@
 import groups from './hardfault-topics.json';
 
 const lesson = '/c-and-cpp/bit-manipulation/';
+const lab = '/c-and-cpp/compiler-playground/';
 const branches = [
   { key: 'c', label: 'C foundations', hint: 'Strings, lists, trees', mark: '{ }' },
   { key: 'hardware', label: 'Memory & hardware', hint: 'Stack, registers, timers', mark: '▤' },
@@ -18,7 +19,7 @@ const catalog = tracks.map((track, i) => ({ ...track, topics: groups[i] }));
 const lanes = [['c', 'labs'], ['hardware', 'cortex-m', 'assembly'], ['os', 'protocols']];
 const symbols = ['{ }', '▤', '⇄'];
 const total = groups.flat().length;
-const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-protocol' ? 'Quick guide' : 'Planned';
+const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-protocol' ? 'Quick guide' : id === 'compile-c' ? 'Interactive' : 'Planned';
 ---
 <div class="hf-home not-content">
   <section id="mind-map" class="map" aria-labelledby="map-title">
@@ -79,7 +80,7 @@ const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-proto
           <h3>{b.label}</h3>
           {b.topics.map(t => (
             <details id={t.id}>
-              <summary><span>{t.title}</span><span class:list={['status', { available: t.id === 'bits' || t.id === 'choose-protocol' }]}>{status(t.id)}</span></summary>
+              <summary><span>{t.title}</span><span class:list={['status', { available: status(t.id) !== 'Planned' }]}>{status(t.id)}</span></summary>
               <div class="detail">
                 <p>{t.desc}</p>
                 {t.id === 'choose-protocol' && (
@@ -90,6 +91,8 @@ const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-proto
                   </ul>
                 )}
                 {t.prereqs.length > 0 && <p>Related topics: {t.prereqs.map((dep, i) => <>{i ? ', ' : ''}<a href={`#${dep.id}`}>{dep.title}</a></>)}</p>}
+                {t.id === 'compile-c' && <a class="lesson" href={lab}>Open compiler playground →</a>}
+                {t.id === 'layout' && <a class="lesson" href={lab + '#memory'}>Explore the memory layout →</a>}
                 {t.id === 'bits' && <a class="lesson" href={lesson}>Open lesson →</a>}
                 <label><input type="checkbox" data-studied={t.id} /> Mark as studied</label>
               </div>

@@ -1,0 +1,165 @@
+---
+import example from './compiler-example.json';
+
+const address = (name: string, load = false) => {
+  const fields = example.map.split('\n').find(line => line.startsWith(name + ' '))?.trim().split(/\s+/);
+  return fields?.[load ? 5 : 1];
+};
+const stages = [
+  ['source', 'C source', 'Two C files. main calls twice, which is defined in helper.c.'],
+  ['preprocess', 'Preprocess', 'INPUT expands to 3. No machine code yet.'],
+  ['compile', 'Compile', 'The compiler translates the preprocessed C into Cortex-M4 Thumb assembly.'],
+  ['assemble', 'Assemble', 'The object already contains machine instructions. In main.o, the address for twice is still unresolved.'],
+  ['link', 'Link', 'The linker combines the two object files, resolves the call, and places the sections.'],
+  ['map', 'Linker map', 'The linker map shows the address, size, and source object for each section.'],
+];
+---
+<section class="workbench not-content" aria-labelledby="workbench-title">
+  <header>
+    <p class="kicker">CORTEX-M4 · GNU ARM {example.toolchain}</p>
+    <h2 id="workbench-title">From C to ELF</h2>
+    <p>Pick a stage to inspect the files. Then leave out <code>helper.o</code> and see where the build fails.</p>
+  </header>
+  <nav class="stages" aria-label="Build stages">
+    {stages.map(([id, label]) => <button type="button" data-stage={id} aria-controls="build-output" aria-pressed={id === 'source'}>{label}</button>)}
+  </nav>
+  <fieldset class="options">
+    <legend>Example settings</legend>
+    <label>Source file <select data-file><option value="main">main.c</option><option value="helper">helper.c</option></select></label>
+    <label><input type="checkbox" data-helper checked /> Link helper.o</label>
+  </fieldset>
+  <div id="build-output">
+    <p class="stage-note" data-stage-note>{stages[0][2]}</p>
+    <div class="filehead"><strong data-file-name>main.c</strong><span data-build-state role="status">Link succeeded</span></div>
+    <pre tabindex="0" aria-label="Build output"><code data-output>{example.files.main.source}</code></pre>
+  </div>
+  <details><summary>View the linker script</summary><pre tabindex="0"><code>{example.script}</code></pre></details>
+  <p class="caption">Real outputs from a fixed example. This demo doesn’t compile edits or run code. The ELF demonstrates layout, not a bootable image.</p>
+</section>
+
+<section id="memory" class="workbench memory not-content" aria-labelledby="memory-title">
+  <header>
+    <p class="kicker">FLASH + RAM</p>
+    <h2 id="memory-title">Where does it live?</h2>
+    <p>First see what the linker places. Then simulate what changes while the program runs.</p>
+  </header>
+  <div class="memory-layout">
+    <article>
+      <h3>Flash</h3>
+      <div class="memory-card"><code>.text</code><small>{address(".text")}</small><p>Instructions for <code>main</code> and <code>twice</code>.</p></div>
+      <div class="memory-card"><b>Initial value of <code>.data</code></b><small>{address(".data", true)}</small><p>Flash stores the starting value 3. Startup code would copy it to RAM.</p></div>
+    </article>
+    <article>
+      <h3>RAM</h3>
+      <div class="memory-card"><code>.data</code><small>{address(".data")}</small><p><code>input</code>, a writable global initialized to 3.</p></div>
+      <div class="memory-card"><code>.bss</code><small>{address(".bss")}</small><p><code>result</code>, a global that startup code would zero. The ELF records its size, not a block of initial zero bytes.</p></div>
+      <div class="memory-card dynamic"><b>Stack</b><p data-stack>main’s frame</p><button type="button" data-call aria-pressed="false">Call twice()</button></div>
+      <div class="memory-card dynamic"><b>Heap</b><p data-heap>No block allocated</p><button type="button" data-allocate aria-pressed="false">Allocate 16 bytes</button></div>
+    </article>
+  </div>
+  <p class="caption">The stack and heap controls are a runtime sketch, not execution of this ELF. The example doesn’t call malloc. A real heap requires an allocator and RAM set aside for it.</p>
+  <p class="caption" data-memory-status role="status">The layout above is from the linked example.</p>
+</section>
+
+<script>
+  import example from './compiler-example.json';
+  const lab = document.querySelector<HTMLElement>('.workbench');
+  if (lab) {
+    const stages = Array.from(lab.querySelectorAll<HTMLButtonElement>('[data-stage]'));
+    const notes: Record<string, string> = {
+      source: 'Two C files. main calls twice, which is defined in helper.c.',
+      preprocess: 'Look at main.i: INPUT expands to 3. No machine code yet.',
+      compile: 'C becomes Cortex-M4 Thumb assembly. Find the call to twice in main.s.',
+      assemble: 'The object contains machine instructions. In main.o, the call to twice has a relocation: a note for the linker to fill in its destination.',
+      link: 'The linker gives main and twice final addresses. Find them in the symbol table and disassembly.',
+      map: 'See where the linker placed .text, .data, and .bss. The map lists addresses and which object files contributed them.',
+    };
+    const selection = lab.querySelector<HTMLSelectElement>('[data-file]')!;
+    const helper = lab.querySelector<HTMLInputElement>('[data-helper]')!;
+    const out = lab.querySelector<HTMLElement>('[data-output]')!;
+    const heading = lab.querySelector<HTMLElement>('[data-file-name]')!;
+    const note = lab.querySelector<HTMLElement>('[data-stage-note]')!;
+    const state = lab.querySelector<HTMLElement>('[data-build-state]')!;
+    const memoryStatus = document.querySelector<HTMLElement>('[data-memory-status]')!;
+    let stage = 'source';
+    function render() {
+      const linked = helper.checked;
+      const file = selection.value === 'helper' ? 'helper' : 'main';
+      stages.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stage === stage)));
+      state.textContent = linked ? 'Link succeeded' : 'Link failed';
+      state.classList.toggle('failed', !linked);
+      memoryStatus.textContent = linked ? 'The layout above is from the linked example.' : 'No ELF was produced without helper.o. The diagram shows the successful example for comparison.';
+      const isLinkStage = stage === 'link' || stage === 'map';
+      selection.disabled = isLinkStage;
+      note.textContent = isLinkStage && !linked ? 'Both object files still exist. Without helper.o, the linker can’t find twice, so there is no final ELF or map for this build.' : notes[stage];
+      if (stage === 'link' || stage === 'map') {
+        heading.textContent = !linked ? 'Linker output' : stage === 'link' ? 'firmware.elf · inspection' : 'firmware.map';
+        out.textContent = linked ? example[stage] : example.error;
+      } else {
+        const suffix = { source: 'c', preprocess: 'i', compile: 's', assemble: 'o' };
+        const current = stage as keyof typeof suffix;
+        heading.textContent = file + '.' + suffix[current] + (current === 'assemble' ? ' · inspection' : '');
+        out.textContent = example.files[file][current];
+      }
+      if (out.parentElement) out.parentElement.scrollTop = out.parentElement.scrollLeft = 0;
+    }
+    stages.forEach(button => button.addEventListener('click', () => {
+      stage = button.dataset.stage!;
+      render();
+    }));
+    selection.addEventListener('change', render);
+    helper.addEventListener('change', () => { stage = 'link'; render(); });
+  }
+
+  const memory = document.querySelector<HTMLElement>('.workbench.memory');
+  if (memory) {
+    const call = memory.querySelector<HTMLButtonElement>('[data-call]')!;
+    const stack = memory.querySelector<HTMLElement>('[data-stack]')!;
+    const allocate = memory.querySelector<HTMLButtonElement>('[data-allocate]')!;
+    const heap = memory.querySelector<HTMLElement>('[data-heap]')!;
+    call.addEventListener('click', () => {
+      const active = call.getAttribute('aria-pressed') !== 'true';
+      call.setAttribute('aria-pressed', String(active));
+      call.textContent = active ? 'Return from twice()' : 'Call twice()';
+      stack.textContent = active ? 'main’s frame → twice’s frame' : 'main’s frame';
+    });
+    allocate.addEventListener('click', () => {
+      const busy = allocate.getAttribute('aria-pressed') !== 'true';
+      allocate.setAttribute('aria-pressed', String(busy));
+      allocate.textContent = busy ? 'Free the block' : 'Allocate 16 bytes';
+      heap.textContent = busy ? '16-byte block allocated' : 'No block allocated';
+    });
+  }
+</script>
+
+<style>
+  .workbench { --ink:#17382d; --quiet:#3e554b; --rule:#c8d7c7; color:var(--ink); background:#f6f8ef; border:1px solid var(--rule); padding:clamp(14px,3vw,26px); border-radius:18px; margin-block:1.3rem; }
+  .workbench :is(p,h2,h3) { margin:0; }
+  .workbench h2 { margin-block:3px 5px; font-size:clamp(23px,4vw,30px); line-height:1.15; }
+  .workbench .kicker { font:700 11px ui-monospace,monospace; letter-spacing:.11em; }
+  .workbench p { color:var(--quiet); font-size:14px; }
+  .stages { display:flex; flex-wrap:wrap; gap:6px; margin-block:16px 12px; }
+  .workbench :is(button,select) { background:#fff; color:#183e2e; border:1px solid #9bb49f; border-radius:8px; padding:6px 9px; min-height:42px; font:inherit; font-size:13px; cursor:pointer; }
+  .workbench button[aria-pressed="true"] { background:#22533e; color:#fff; }
+  .workbench :is(button,select,summary,pre):focus-visible { outline:2px solid #155b41; outline-offset:2px; }
+  .options { display:flex; flex-wrap:wrap; align-items:center; gap:8px 17px; margin:0 0 14px; padding:6px 10px; border:1px solid var(--rule); border-radius:8px; font-size:13px; }
+  .options legend { padding-inline:4px; }
+  .options label { display:flex; align-items:center; gap:7px; }
+  .options input { accent-color:#22533e; width:17px; height:17px; }
+  .filehead { display:flex; flex-wrap:wrap; justify-content:space-between; gap:5px; font-size:13px; padding:7px 10px; background:#e3edde; border-radius:8px 8px 0 0; margin-top:8px; }
+  .failed { color:#a22016; font-weight:700; }
+  pre { margin:0; padding:12px; background:#142b23; color:#eef7e9; border-radius:0 0 8px 8px; overflow:auto; max-height:23rem; font-size:12px; }
+  pre code { background:transparent; color:inherit; }
+  details { margin-top:12px; }
+  summary { cursor:pointer; font-size:13px; }
+  .workbench .caption { margin-top:10px; font-size:12px; }
+  .memory { scroll-margin-top:5rem; }
+  .memory-layout { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+  .memory-layout article { border:1px solid var(--rule); border-radius:10px; padding:10px; background:#fffdf8; }
+  .memory-layout h3 { font-size:15px; padding-bottom:6px; }
+  .memory-card { background:#e6eee1; border-radius:7px; padding:7px 9px; margin-top:5px; }
+  .memory-card small { margin-inline-start:8px; color:var(--quiet); font:12px ui-monospace,monospace; }
+  .memory-card.dynamic { background:#e9edfa; }
+  .memory-card button { margin-top:5px; }
+  @media(max-width:45rem) { .memory-layout { grid-template-columns:1fr; } }
+</style>

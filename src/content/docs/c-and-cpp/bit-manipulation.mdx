@@ -34,7 +34,50 @@ a | b   1110
 a ^ b   0110
 ```
 
-These operators act on individual bits. C’s logical operators `&&`, `||`, and `!` test whether whole values are zero or nonzero. For example, `2u & 4u` is 0 because the numbers share no set bits; `2u && 4u` is 1 because both numbers are nonzero.
+These operators act on individual bits. C’s logical operators `&&`, `||`, and `!` test whether whole values are zero or nonzero. For example, `2u & 4u` is 0 because the numbers share no set bits; `2u && 4u` is 1 because both numbers are nonzero. `&&` and `||` can skip the right operand when the left one determines the result. Bitwise operators do not do that.
+
+Each hex digit represents four bits. For example, `0x12` is `0001 0010`. The rightmost bit is the least significant bit (LSB); in the eight-bit diagram, bit 7 is the most significant bit (MSB). Bit numbering doesn't depend on the order in which bytes are stored in memory.
+
+<details>
+<summary>Truth tables for AND, OR, NOT, and XOR</summary>
+
+### AND: both inputs must be 1
+
+| A | B | A AND B |
+| --- | --- | --- |
+| 0 | 0 | 0 |
+| 0 | 1 | 0 |
+| 1 | 0 | 0 |
+| 1 | 1 | 1 |
+
+### OR: at least one input must be 1
+
+| A | B | A OR B |
+| --- | --- | --- |
+| 0 | 0 | 0 |
+| 0 | 1 | 1 |
+| 1 | 0 | 1 |
+| 1 | 1 | 1 |
+
+### XOR: the inputs must differ
+
+| A | B | A XOR B |
+| --- | --- | --- |
+| 0 | 0 | 0 |
+| 0 | 1 | 1 |
+| 1 | 0 | 1 |
+| 1 | 1 | 0 |
+
+### NOT: invert the input
+
+| A | NOT A |
+| --- | --- |
+| 0 | 1 |
+| 1 | 0 |
+
+</details>
+
+XOR is also useful for comparing two bit patterns: `old ^ new` has a 1 wherever they differ. In C, `^` is not exponentiation.
 
 ### What happens when you subtract 1
 
@@ -81,6 +124,52 @@ unsigned count_bits(uint32_t x)
 
 For `0x2C`, the loop runs three times and returns 3. For 0, it does not run.
 
+### Check whether an unsigned value is odd
+
+```c
+bool odd = (value & 1u) != 0u;
+```
+
+Every binary place except bit 0 contributes an even number. Only bit 0 determines oddness.
+
+### Check whether an unsigned value is a power of two
+
+A power of two has exactly one bit set. Clearing that bit leaves zero. Check for zero separately, since zero is not a power of two.
+
+```c
+bool power_of_two = (x != 0u) && ((x & (x - 1u)) == 0u);
+```
+
+## Shifts and masks
+
+The operator `<<` shifts left; `>>` shifts right.
+
+```text
+Value:          0000 1101 = 13
+Shift left 1:   0001 1010 = 26
+Shift right 1:  0000 0110 =  6
+```
+
+For unsigned values, right shift fills vacated high positions with zeros. Left shift fills vacated low positions with zeros. Bits shifted beyond the operation's width are discarded; shifting does not rotate them to the other end.
+
+Shifting left by `n` multiplies an unsigned value by 2 to the power of `n`, modulo its unsigned range. Shifting right divides by that power of two, discarding the remainder.
+
+### Construct a one-bit mask
+
+A **mask** is a pattern that selects the bits an operation should affect.
+
+```c
+unsigned int bit = 5u;
+uint32_t mask = 1u << bit;  /* 0x20: only bit 5 is set. */
+```
+
+```text
+1u:       0000 0001
+1u << 5:  0010 0000
+```
+
+With a 32-bit `unsigned int`, the shift count must be between **0 and 31**. A count of 32 is not a way to obtain zero: the expression has undefined behavior. Check a runtime bit index before constructing the mask.
+
 ## Common interview questions
 
 1. [Set a bit](#set-a-bit)
@@ -91,7 +180,7 @@ For `0x2C`, the loop runs three times and returns 3. For 0, it does not run.
 6. [Reverse the bits in a byte](#reverse-the-bits-in-a-byte)
 7. [Swap adjacent bits](#swap-adjacent-bits)
 
-The snippets use `<stdint.h>`, unsigned operands, and a target with 8-bit bytes and 32-bit `unsigned int`. Each example is independent. Most diagrams show just the low eight bits.
+The snippets use `<stdint.h>` (and `<stdbool.h>` for `bool`), unsigned operands, and a target with 8-bit bytes and 32-bit `unsigned int`. Each example is independent. Most diagrams show just the low eight bits; omitted upper bits are zero unless noted. Binary patterns in the diagrams are illustrations. A suffix of `u`, as in `0x2Cu`, makes the literal unsigned.
 
 ### Set a bit
 
@@ -228,10 +317,147 @@ OR                    01 11 00 00   0x70
 
 For bits 0 through 31, use `uint32_t` and repeat the mask patterns across all four bytes: `0x55555555u` and `0xAAAAAAAAu`.
 
-## C and hardware notes
+### Test: AND, then compare with zero
 
-- To test a bit, use `(x & mask) != 0u`. A set bit does not always evaluate to 1; bit 3 alone evaluates to `0x08`.
-- Shifts by an amount greater than or equal to the width of the promoted left operand are undefined. On this target, `1u << 31` is valid; `1u << 32` is not.
-- `x |= mask` and `x &= ~mask` are read-modify-write operations. On hardware registers, check for dedicated set/clear registers, write-one-to-clear bits, and read side effects. `volatile` does not make the access atomic.
+```c
+bool is_set = (value & mask) != 0u;
+```
 
-[Runnable C examples](https://github.com/KaranBajaj08/hardfault/blob/main/examples/bit-manipulation/basics.c)
+For example, testing bit 4 of `0x2C` returns false. When a selected bit is set, `value & mask` returns that bit's weight, not necessarily 1. For bit 4, the nonzero result is `0x10`.
+
+Use `(value & mask) != 0u`, not `(value & mask) == 1u`.
+
+```text
+value       0010 1100   0x2C
+mask        0000 1000   bit 3
+value&mask  0000 1000   0x08, not 1
+```
+
+### Check multiple flags
+
+Combine single-bit masks using OR. Named masks make the intent easier to read:
+
+```c
+const uint32_t READY = 1u << 0;
+const uint32_t ERROR = 1u << 2;
+const uint32_t BUSY  = 1u << 5;
+
+uint32_t flags = READY | BUSY;
+uint32_t selected = READY | ERROR;
+
+bool any = (flags & selected) != 0u;        /* true */
+bool all = (flags & selected) == selected;  /* false */
+bool none = (flags & selected) == 0u;       /* false */
+
+flags |= ERROR;              /* Add ERROR; preserve READY and BUSY. */
+flags &= ~(READY | BUSY);    /* Clear both; leave only ERROR. */
+```
+
+**Any** asks whether at least one selected bit is set. **All** asks whether every selected bit is set. With an empty mask, `any` is false and `all` is true; reject an empty selection if that is inappropriate for your API.
+
+## C pitfalls
+
+### Parenthesize the bit operation before comparing
+
+```c
+/* Wrong grouping: value & (mask == 0u) */
+if (value & mask == 0u) { /* ... */ }
+
+/* Intended grouping */
+if ((value & mask) == 0u) { /* ... */ }
+```
+
+Similarly, prefer `1u << (bit + 1u)` to relying on readers remembering precedence.
+
+### The operation's type matters, not just its destination
+
+`uint8_t` values undergo integer promotion before many operations. On the platform assumed here, they promote to `int`:
+
+```c
+uint8_t byte = 0x0Fu;
+uint8_t inverted = (uint8_t)(~(unsigned int)byte);  /* 0xF0 */
+```
+
+The explicit unsigned conversion makes the complement operate on an unsigned value. The final conversion retains the low eight bits. The complement itself was not an eight-bit operation.
+
+Likewise, `uint32_t result = 1 << 31;` still shifts the signed literal `1` before assignment. On our assumed platform, use `1u << 31` for the top bit. On a target with a different integer width, choose a sufficiently wide unsigned operand and revisit the shift bounds.
+
+### Use unsigned operands for bit patterns
+
+Signed shifts introduce extra rules, especially for negative values and overflow. Keep the introductory patterns unsigned. The shift count must be less than the width of the **promoted left operand**, regardless of the destination variable's size.
+
+## Hardware registers
+
+The examples operate on ordinary C values. Before using the same operations on a device register, check what its reads and writes do.
+
+- `REGISTER |= mask` performs a read-modify-write. It is not automatically atomic; concurrent updates by an interrupt handler, another core, or hardware can be lost.
+- Some devices provide dedicated SET and CLEAR registers. Use the device's documented mechanism when appropriate.
+- A **write-one-to-clear** status bit is cleared by writing 1 to it. The ordinary `&= ~mask` recipe does not apply. A read-modify-write can also accidentally clear other pending flags.
+- Read side effects and reserved bits require following the register's documented access rules.
+
+`volatile` does not make a read-modify-write atomic. Treat the recipes as operations on values first, then check the peripheral's register semantics before applying them to hardware.
+
+## Practice
+
+Try these before opening the answers. Treat the values as unsigned, using the platform assumptions above.
+
+1. For `A = 0xA6` and `B = 0x3C`, calculate `A & B`, `A | B`, and `A ^ B`.
+2. Start with `0x52`. Set bit 0, then clear bit 4, then toggle bit 6. What remains?
+3. Write a condition that checks whether **both** bits 1 and 7 are set.
+4. Extract bits [5:3] from `0xD8`.
+5. Replace bits [5:3] in `0xD8` with the value 2, preserving all other bits.
+6. Explain why `value & (1u << 5) == 1u` is not a correct test for bit 5.
+7. Explain why `config |= new_mode << 4` cannot reliably replace a field.
+8. Why is `1u << 32` invalid under this chapter's platform assumptions?
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. AND: `0x24`; OR: `0xBE`; XOR: `0x9A`.
+2. `0x52 → 0x53 → 0x43 → 0x03`.
+3. With `mask = (1u << 1) | (1u << 7)`, use `(value & mask) == mask`.
+4. `(0xD8u & 0x38u) >> 3` gives 3.
+5. `(0xD8u & ~0x38u) | ((2u << 3) & 0x38u)` gives `0xD0`.
+6. Equality binds before AND. Even with corrected parentheses, a set bit 5 yields `0x20`, not 1. Use `(value & (1u << 5)) != 0u`.
+7. OR cannot clear old 1 bits that need to become 0. Clear the field first.
+8. The shift count equals the width of the promoted left operand. C requires a smaller count.
+
+</details>
+
+## Quick reference
+
+For unsigned `value` and `mask`, with valid shift counts:
+
+| Intent | Expression |
+| --- | --- |
+| Construct a mask for bit `n` | `1u << n` |
+| Set selected bits | `value \|= mask` |
+| Clear selected bits | `value &= ~mask` |
+| Toggle selected bits | `value ^= mask` |
+| Any selected bit is set | `(value & mask) != 0u` |
+| All selected bits are set | `(value & mask) == mask` |
+| No selected bits are set | `(value & mask) == 0u` |
+| Extract a field | `(value & mask) >> shift` |
+| Replace a field | `(value & ~mask) \| ((field << shift) & mask)` |
+| Clear the lowest set bit | `value &= value - 1u` |
+
+## Run the examples
+
+The repository includes [examples/bit-manipulation/basics.c](https://github.com/KaranBajaj08/hardfault/blob/main/examples/bit-manipulation/basics.c), a host-runnable C11 program. It checks the truth tables, worked examples, and exercise answers, plus boundary bit positions and field preservation. No board is required.
+
+From the repository root:
+
+```sh
+cc -std=c11 -Wall -Wextra -Werror -pedantic examples/bit-manipulation/basics.c -o /tmp/hardfault-bit-basics
+/tmp/hardfault-bit-basics
+```
+
+Expected output: `All bit manipulation checks passed.`
+
+## References
+
+- [WG14 C11 committee draft N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf): integer promotions (§6.3.1.1), unary operators (§6.5.3.3), shifts (§6.5.7), and bitwise/logical operators (§6.5.10–14).
+- [SEI CERT C: INT13-C — Use bitwise operators only on unsigned operands](https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/recommendations/integers-int/int13-c/).
+- [SEI CERT C: INT34-C — Shift-count bounds](https://wiki.sei.cmu.edu/confluence/pages/viewpage.action?pageId=88014861).
+
+For hardware applications, consult the reference manual for the exact microcontroller and register being accessed.

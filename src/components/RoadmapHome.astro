@@ -15,33 +15,59 @@ const tracks = [
   { key: 'assembly', label: 'Assembly basics' },
 ];
 const catalog = tracks.map((track, i) => ({ ...track, topics: groups[i] }));
+const lanes = [['c', 'labs'], ['hardware', 'cortex-m', 'assembly'], ['os', 'protocols']];
+const symbols = ['{ }', '▤', '⇄'];
+const total = groups.flat().length;
+const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-protocol' ? 'Quick guide' : id === 'arrays' ? 'Up next' : 'Planned';
 ---
 <div class="hf-home not-content">
-  <section class="map" aria-labelledby="map-title">
-    <div class="map-heading">
-      <div><span class="eyebrow">01 / LEARN</span><h2 id="map-title">Your learning map</h2></div>
-      <p>Pick a card to see where it leads.</p>
+  <section id="mind-map" class="map" aria-labelledby="map-title">
+    <header class="map-heading">
+      <div><span class="eyebrow">THE HARDFAULT ROADMAP</span><h2 id="map-title">Explore the mind map</h2></div>
+      <a href="#topics">List view ↓</a>
+    </header>
+    <p class="intro">Tap any topic. Start with bits, or jump straight to what you need.</p>
+    <div class="map-core">
+      <div class="map-root"><b>Embedded systems</b><span>{total} topics · {catalog.length} branches</span></div>
+      <button type="button" class="start-button" data-map-topic="bits" aria-haspopup="dialog">Start with bit manipulation <span aria-hidden="true">↗</span></button>
     </div>
-    <div class="flow">
-      <button class="node primary" type="button" data-jump="bits"><strong>Bit manipulation</strong><small><i></i> Start here</small></button>
-      <span class="stem" aria-hidden="true">↓</span>
-      <button class="node primary" type="button" data-jump="arrays"><strong>Arrays & pointers</strong><small>Up next</small></button>
-      <svg class="fork" viewBox="0 0 800 58" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M400 0V22 M100 49V22H700V49 M300 22V49 M500 22V49 M94 42l6 8 6-8 M294 42l6 8 6-8 M494 42l6 8 6-8 M694 42l6 8 6-8" vector-effect="non-scaling-stroke"/>
-      </svg>
-      <div class="mobile-fork" aria-hidden="true"><b>↓</b> Pick a path</div>
-      <div class="branches">
-        {branches.map(b => (
-          <button class="node branch" type="button" data-track={b.key} aria-controls="topics" aria-pressed="false">
-            <span class="mark" aria-hidden="true">{b.mark}</span><strong>{b.label}</strong><small>{b.hint}</small>
-          </button>
-        ))}
-      </div>
+    <div class="map-lanes">
+      {lanes.map((keys, i) => (
+        <div class="map-lane">
+          {keys.map(key => {
+            const branch = catalog.find(t => t.key === key)!;
+            return (
+              <section class="map-branch" data-branch={key} aria-labelledby={`branch-${key}`}>
+                <h3 id={`branch-${key}`}><span class="branch-symbol" aria-hidden="true">{symbols[i]}</span>{branch.label}</h3>
+                <ul class="map-leaves">
+                  {branch.topics.map(t => (
+                    <li>
+                      <button class="map-node" type="button" data-map-topic={t.id} aria-haspopup="dialog">
+                        <span>{t.title}</span>
+                        <span class:list={['node-tag', { live: status(t.id) !== 'Planned' }]}>{status(t.id) !== 'Planned' ? status(t.id) : ''}</span>
+                        <span class="study-mark" aria-label="Studied" hidden>✓</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+      ))}
     </div>
+    <p class="map-foot">Branches group related topics. Open a node for suggested prerequisites and to mark it studied.</p>
+    <dialog class="topic-dialog" aria-labelledby="open-topic-title">
+      <button type="button" class="close-topic" aria-label="Close topic" autofocus>×</button>
+      <p class="eyebrow" data-dialog-track></p>
+      <h3 id="open-topic-title"></h3>
+      <p class="dialog-status" data-dialog-status></p>
+      <div data-dialog-body></div>
+    </dialog>
   </section>
 
   <section id="topics" class="topics" tabindex="-1" aria-labelledby="topic-heading">
-    <span class="eyebrow">02 / EXPLORE</span>
+    <a href="#mind-map" class="back-map">↑ Back to the mind map</a>
     <h2 id="topic-heading">Browse all topics</h2>
     <p>Open a lesson or quick guide. Unwritten topics are marked Planned.</p>
     <div class="filters" aria-label="Filter by topic">
@@ -81,70 +107,137 @@ const catalog = tracks.map((track, i) => ({ ...track, topics: groups[i] }));
   if (root) {
     const sections = [...root.querySelectorAll<HTMLElement>('[data-group]')];
     const filters = [...root.querySelectorAll<HTMLButtonElement>('[data-track]')];
-    const topics = root.querySelector<HTMLElement>('#topics');
+    const dialog = root.querySelector<HTMLDialogElement>('.topic-dialog')!;
+    const body = dialog.querySelector<HTMLElement>('[data-dialog-body]')!;
     const key = 'hardfault-roadmap-v1';
     let studied: Record<string, boolean> = {};
     try { studied = JSON.parse(localStorage.getItem(key) ?? '{}') ?? {}; } catch {}
-    for (const box of root.querySelectorAll<HTMLInputElement>('[data-studied]')) {
-      const id = box.dataset.studied!;
-      box.checked = studied[id] === true;
-      box.addEventListener('change', () => {
-        studied[id] = box.checked;
-        try { localStorage.setItem(key, JSON.stringify(studied)); } catch {}
+    let opener: HTMLButtonElement | null = null;
+    function updateProgress() {
+      root!.querySelectorAll<HTMLInputElement>('[data-studied]').forEach(box => { box.checked = studied[box.dataset.studied!] === true; });
+      root!.querySelectorAll<HTMLButtonElement>('.map-node').forEach(node => {
+        node.querySelector<HTMLElement>('.study-mark')!.hidden = studied[node.dataset.mapTopic!] !== true;
       });
     }
+    updateProgress();
+    root.addEventListener('change', e => {
+      if (!(e.target instanceof HTMLInputElement) || !e.target.dataset.studied) return;
+      studied[e.target.dataset.studied] = e.target.checked;
+      try { localStorage.setItem(key, JSON.stringify(studied)); } catch {}
+      updateProgress();
+    });
     function selectTrack(track: string) {
       sections.forEach(section => { section.hidden = track !== 'all' && track !== section.dataset.group; });
       filters.forEach(filter => filter.setAttribute('aria-pressed', String(track === filter.dataset.track)));
     }
-    function jumpToTopic(id: string) {
+    function findTopic(id: string) {
       const detail = document.getElementById(id);
-      if (!(detail instanceof HTMLDetailsElement) || !root?.contains(detail)) return;
+      return detail instanceof HTMLDetailsElement && root?.contains(detail) ? detail : null;
+    }
+    function jumpToTopic(id: string) {
+      const detail = findTopic(id);
+      if (!detail) return;
       const track = detail.closest<HTMLElement>('[data-group]')?.dataset.group;
       if (track) selectTrack(track);
       detail.open = true;
       detail.querySelector('summary')?.focus({ preventScroll: true });
       detail.scrollIntoView({ block: 'center' });
     }
-    filters.forEach(filter => filter.addEventListener('click', () => {
-      selectTrack(filter.dataset.track ?? 'all');
-      if (filter.classList.contains('branch')) {
-        topics?.focus({ preventScroll: true });
-        topics?.scrollIntoView({ block: 'start' });
-      }
-    }));
-    root.querySelectorAll<HTMLButtonElement>('[data-jump]').forEach(btn =>
-      btn.addEventListener('click', () => jumpToTopic(btn.dataset.jump ?? '')));
-    root.querySelectorAll<HTMLAnchorElement>('.detail a[href^="#"]').forEach(link =>
-      link.addEventListener('click', e => { e.preventDefault(); jumpToTopic(link.hash.slice(1)); }));
+    function openTopic(id: string) {
+      const detail = findTopic(id);
+      const desc = detail?.querySelector('.detail');
+      if (!detail || !desc) return;
+      dialog.querySelector('#open-topic-title')!.textContent = detail.querySelector('summary span')!.textContent;
+      dialog.querySelector('[data-dialog-track]')!.textContent = detail.closest('.track')?.querySelector('h3')?.textContent ?? '';
+      dialog.querySelector('[data-dialog-status]')!.textContent = detail.querySelector('.status')!.textContent;
+      body.replaceChildren(desc.cloneNode(true));
+      updateProgress();
+      if (!dialog.open) dialog.showModal();
+      dialog.querySelector<HTMLButtonElement>('.close-topic')?.focus({ preventScroll: true });
+    }
+    filters.forEach(filter => filter.addEventListener('click', () => selectTrack(filter.dataset.track ?? 'all')));
+    root.querySelectorAll<HTMLButtonElement>('[data-map-topic]').forEach(btn =>
+      btn.addEventListener('click', () => { opener = btn; openTopic(btn.dataset.mapTopic ?? ''); }));
+    dialog.querySelector('.close-topic')!.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => opener?.focus({ preventScroll: true }));
+    root.addEventListener('click', e => {
+      if (!(e.target instanceof Element)) return;
+      const link = e.target.closest<HTMLAnchorElement>('.detail a[href^="#"]');
+      if (!link) return;
+      const id = link.hash.slice(1);
+      if (!findTopic(id)) return;
+      e.preventDefault();
+      if (dialog.open && dialog.contains(link)) openTopic(id);
+      else jumpToTopic(id);
+    });
   }
 </script>
-
 <style>
-  :global(body:has(.hf-home) .hero) { padding-block:clamp(26px,5vw,62px); }
-  .hf-home { --ink:#192e29; --quiet:#3e5750; --green:#176545; --border:#c7d3c1; margin:0 auto; max-width:69rem; }
+  :global(body:has(.hf-home) .hero) { padding-block:clamp(12px,2vw,24px); gap:0; }
+  :global(body:has(.hf-home) .hero h1) { font-size:clamp(25px,4.4vw,44px); }
+  :global(body:has(.hf-home) .hero .tagline) { font-size:clamp(14px,2vw,17px); margin-top:3px; }
+  :global(body:has(.hf-home) .hero + .sl-markdown-content) { margin-top:0; }
+  .hf-home { --ink:#172f27; --quiet:#42584d; --green:#19583e; --border:#c8d6c5; margin:0 auto; max-width:74rem; }
   .hf-home :is(h2,h3,p) { margin:0; }
-  .map,.topics { color:var(--ink); background:#f7faf2; border:1px solid var(--border); border-radius:22px; padding:clamp(16px,4vw,36px); }
-  .map { background:radial-gradient(#cddbc8 1px,transparent 1px) 0 0 / 17px 17px,#f5f9ef; }
-  .map-heading { display:flex; flex-wrap:wrap; justify-content:space-between; gap:5px 20px; align-items:end; }
-  .eyebrow { color:var(--green); font:700 12px ui-monospace,monospace; letter-spacing:.14em; }
-  h2 { font-size:clamp(25px,4vw,38px); line-height:1.15; letter-spacing:-.045em; }
+  .map,.topics { color:var(--ink); background:#f8faef; border:1px solid var(--border); border-radius:23px; padding:clamp(14px,3vw,30px); }
+  .map { scroll-margin-top:5rem; background:radial-gradient(#cddbc8 1px,transparent 1px) 0 0 / 18px 18px,#f4f8ed; }
+  .map-heading { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 20px; align-items:center; }
+  .map-heading a,.back-map { color:var(--green); text-underline-offset:3px; font-size:13px; font-weight:700; }
+  .back-map { display:inline-block; margin-bottom:10px; }
+  .eyebrow { color:var(--green); font:700 11px/1.4 ui-monospace,monospace; letter-spacing:.12em; }
+  h2 { font-size:clamp(26px,4vw,39px); line-height:1.13; letter-spacing:-.045em; }
   p { color:var(--quiet); font-size:14px; }
-  .flow { margin:22px auto 0; text-align:center; }
+  .intro { margin-top:7px!important; }
+  .map-core { position:relative; display:grid; justify-items:center; margin:24px 0 0; padding-bottom:20px; }
+  .map-core::after { content:''; position:absolute; bottom:0; height:20px; width:2px; background:#829b87; }
+  .map-root { display:grid; justify-items:center; gap:1px; background:#183b30; color:#fffdf2; border-radius:15px; padding:10px 22px; text-align:center; box-shadow:0 4px #a4b6a2; }
+  .map-root b { font-size:19px; }
+  .map-root span { color:#d6e4d7; font:12px ui-monospace,monospace; }
   button { cursor:pointer; font:inherit; color:inherit; }
-  .node { padding:10px 12px; background:#fefff9; border:1px solid #7e9c87; box-shadow:0 3px #bdccba; border-radius:11px; text-align:center; }
-  .node:hover,.node[aria-pressed="true"] { background:#e0efdc; border-color:var(--green); }
-  .node strong { display:block; font-size:15px; line-height:1.3; }
-  .node small { display:block; margin-top:3px; color:var(--quiet); font-size:12px; }
-  .primary { min-width:min(100%,230px); }
-  .primary i { display:inline-block; width:8px; height:8px; background:#20834e; border-radius:50%; margin-right:3px; }
-  .stem { display:block; margin:2px 0; color:var(--green); font-size:22px; line-height:29px; }
-  .mobile-fork { display:none; }
-  .fork { width:100%; display:block; height:47px; }
-  .fork path { stroke:#63836c; stroke-width:1.6; fill:none; stroke-linejoin:round; }
-  .branches { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
-  .branch { min-height:89px; }
-  .mark { display:block; color:var(--green); font:700 20px/1.1 ui-monospace,monospace; margin-bottom:6px; }
+  .start-button { background:#e5efde; color:#174634; border:1px solid #89a68e; padding:6px 11px; min-height:38px; border-radius:9px; margin-top:10px; font-size:13px; font-weight:690; }
+  .start-button:hover { background:#d9ebd2; }
+  .map-lanes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; position:relative; }
+  .map-lanes::before { content:''; position:absolute; top:0; height:2px; left:calc(16.666% - 4.67px); right:calc(16.666% - 4.67px); background:#829b87; }
+  .map-lane { position:relative; display:grid; align-content:start; gap:16px; min-width:0; padding-top:15px; }
+  .map-lane::before { content:''; position:absolute; top:0; left:50%; height:15px; width:2px; background:#829b87; }
+  .map-branch { --twig:#88a98f; --wash:#e0eee1; --edge:#cadcc9; border:1px solid var(--edge); border-radius:14px; padding:9px; background:#fdfef9; min-width:0; }
+  .map-branch:is([data-branch="hardware"],[data-branch="cortex-m"],[data-branch="assembly"]) { --twig:#899bc5; --wash:#e8edfa; --edge:#d0d9ed; }
+  .map-branch:is([data-branch="os"],[data-branch="protocols"]) { --twig:#b69a63; --wash:#f7eed7; --edge:#e5d9b9; }
+  .map-branch h3 { display:flex; align-items:center; gap:8px; background:var(--wash); border-radius:8px; padding:7px 8px; font-size:14px; line-height:1.25; }
+  .branch-symbol { font:700 13px ui-monospace,monospace; flex:none; }
+  .map-leaves { position:relative; display:grid; gap:6px; list-style:none; padding:8px 0 0 17px; margin:0; }
+  .map-leaves li { position:relative; margin:0; }
+  .map-leaves li::before { content:''; position:absolute; width:11px; left:-11px; top:50%; border-block-start:1px solid var(--twig); }
+  .map-leaves li::after { content:''; position:absolute; left:-11px; top:-6px; bottom:0; border-inline-start:1px solid var(--twig); }
+  .map-leaves li:first-child::after { top:-8px; }
+  .map-leaves li:last-child::after { bottom:50%; }
+  .map-node { width:100%; display:flex; align-items:center; justify-content:flex-start; gap:5px; min-height:42px; padding:6px 7px; background:#fff; border:1px solid var(--edge); border-radius:8px; text-align:start; font-size:13px; font-weight:630; line-height:1.26; }
+  .map-node:hover,.map-node:focus-visible { background:var(--wash); border-color:var(--twig); }
+  .node-tag.live { margin-inline-start:auto; flex:none; color:#185538; background:#e3efe0; border-radius:5px; padding:3px 5px; font-size:10px; }
+  .node-tag:empty { display:none; }
+  .study-mark { color:#176545; margin-inline-start:auto; }
+  .map-foot { margin-top:14px!important; font-size:12px; }
+  .topic-dialog { box-sizing:border-box; width:calc(100% - 28px); max-width:33rem; max-height:80dvh; overflow:auto; background:#fffdf6; border:1px solid #a9bca6; border-radius:16px; padding:23px; color:var(--ink); box-shadow:0 20px 80px #142d2966; }
+  .topic-dialog::backdrop { background:#12262199; }
+  .topic-dialog h3 { font-size:clamp(21px,4vw,28px); line-height:1.17; margin-top:3px; padding-inline-end:33px; }
+  .topic-dialog .dialog-status { margin:7px 0 11px; font-size:12px; font-weight:700; color:var(--green); }
+  .topic-dialog .detail { display:grid; gap:8px; padding:0; }
+  .close-topic { position:absolute; top:9px; right:10px; min-width:40px; min-height:40px; border:1px solid var(--border); border-radius:9px; background:#eef4e8; font-size:23px; line-height:1; }
+  @media(min-width:851px) {
+    .map-branch { position:relative; }
+    .map-branch + .map-branch::before { content:''; position:absolute; width:2px; height:17px; left:50%; top:-17px; background:#829b87; }
+  }
+  @media(max-width:850px) {
+    .map-lanes { grid-template-columns:1fr; gap:12px; padding-inline-start:14px; }
+    .map-lanes::before { height:auto; width:2px; top:0; bottom:19px; left:4px; right:auto; }
+    .map-lane { display:contents; }
+    .map-lane::before { display:none; }
+    .map-branch { position:relative; }
+    .map-branch::before { content:''; position:absolute; height:2px; width:11px; top:25px; left:-11px; background:#829b87; }
+    .map-core { justify-items:start; padding-left:0; }
+    .map-core::after { left:4px; }
+    .map-node { min-height:44px; font-size:14px; }
+  }
   .topics { margin-top:28px; scroll-margin-top:5rem; background:#fffdf6; }
   .topics h2 { margin-bottom:6px; }
   .filters { display:flex; flex-wrap:wrap; gap:7px; margin:16px 0; }
@@ -167,12 +260,8 @@ const catalog = tracks.map((track, i) => ({ ...track, topics: groups[i] }));
   .detail a { color:var(--green); text-decoration:underline; }
   .lesson { display:inline-block; margin-top:5px; font-weight:700; }
   :focus-visible { outline:2px solid #176545; outline-offset:3px; }
+
   @media(max-width:620px) {
-    .branches { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-    .branch { padding-inline:6px; }
     .catalog { grid-template-columns:1fr; gap:10px; }
-    .fork { display:none; }
-    .mobile-fork { display:block; padding:5px 0 9px; font-size:12px; color:var(--green); }
-    .mobile-fork b { display:block; font-size:18px; line-height:22px; }
   }
 </style>

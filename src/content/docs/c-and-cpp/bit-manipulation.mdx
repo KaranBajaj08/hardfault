@@ -1,6 +1,6 @@
 ---
 title: Bit manipulation in C
-description: AND, OR, NOT, XOR, Kernighan’s algorithm, and seven firmware interview questions with C examples.
+description: AND, OR, NOT, XOR, Kernighan’s algorithm, and common firmware interview questions with C examples.
 sidebar:
   order: 1
 ---
@@ -124,22 +124,6 @@ unsigned count_bits(uint32_t x)
 
 For `0x2C`, the loop runs three times and returns 3. For 0, it does not run.
 
-### Check whether an unsigned value is odd
-
-```c
-bool odd = (value & 1u) != 0u;
-```
-
-Every binary place except bit 0 contributes an even number. Only bit 0 determines oddness.
-
-### Check whether an unsigned value is a power of two
-
-A power of two has exactly one bit set. Clearing that bit leaves zero. Check for zero separately, since zero is not a power of two.
-
-```c
-bool power_of_two = (x != 0u) && ((x & (x - 1u)) == 0u);
-```
-
 ## Shifts and masks
 
 The operator `<<` shifts left; `>>` shifts right.
@@ -179,6 +163,9 @@ With a 32-bit `unsigned int`, the shift count must be between **0 and 31**. A co
 5. [Set a bit field](#set-a-bit-field)
 6. [Reverse the bits in a byte](#reverse-the-bits-in-a-byte)
 7. [Swap adjacent bits](#swap-adjacent-bits)
+8. [Check whether an unsigned value is odd](#check-whether-an-unsigned-value-is-odd)
+9. [Clear the lowest set bit](#clear-the-lowest-set-bit)
+10. [Check whether an unsigned value is a power of two](#check-whether-an-unsigned-value-is-a-power-of-two)
 
 The snippets use `<stdint.h>` (and `<stdbool.h>` for `bool`), unsigned operands, and a target with 8-bit bytes and 32-bit `unsigned int`. Each example is independent. Most diagrams show just the low eight bits; omitted upper bits are zero unless noted. Binary patterns in the diagrams are illustrations. A suffix of `u`, as in `0x2Cu`, makes the literal unsigned.
 
@@ -316,6 +303,46 @@ OR                    01 11 00 00   0x70
 ```
 
 For bits 0 through 31, use `uint32_t` and repeat the mask patterns across all four bytes: `0x55555555u` and `0xAAAAAAAAu`.
+
+### Check whether an unsigned value is odd
+
+```c
+uint32_t value = 0x2Du;
+bool odd = (value & 1u) != 0u;  /* true */
+```
+
+Every binary place except bit 0 contributes an even number. Only bit 0 determines oddness. For example, `0x2D` ends in 1, so it's odd. `0x2C` ends in 0, so it's even.
+
+```text
+value   0010 1101
+mask    0000 0001
+AND     0000 0001
+```
+
+### Clear the lowest set bit
+
+The lowest set bit is the rightmost 1, not necessarily bit 0. In `0x2C`, it's bit 2. Use `value &= value - 1u` to clear that bit and leave the others alone.
+
+```c
+uint32_t value = 0x2Cu;
+value &= value - 1u;  /* 0x28 */
+```
+
+```text
+value        0010 1100
+value - 1    0010 1011
+AND          0010 1000
+```
+
+[Subtracting 1](#what-happens-when-you-subtract-1) changes bit 2 to 0 and the zeros to its right to ones. AND clears bit 2 and keeps the original zeros to its right. The higher bits match, so they stay the same. If the input is zero, the result is still zero.
+
+### Check whether an unsigned value is a power of two
+
+A power of two has exactly one bit set. Clearing that bit leaves zero. Check for zero separately, since zero is not a power of two.
+
+```c
+bool power_of_two = (x != 0u) && ((x & (x - 1u)) == 0u);
+```
 
 ### Test: AND, then compare with zero
 

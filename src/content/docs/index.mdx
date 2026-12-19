@@ -1,11 +1,11 @@
 ---
-title: HardFault
+title: Interview prep for firmware and embedded systems
 description: An interview prep guide for firmware and embedded systems.
 template: splash
-hero:
-  tagline: An interview prep guide for firmware and embedded systems.
 ---
 
 import RoadmapHome from '../../components/RoadmapHome.astro';
+
+In case you’re wondering about the name, a **HardFault** is an exception on Arm Cortex-M microcontrollers. For example, if the CPU tries to execute an invalid instruction and the specific fault handler isn’t enabled, it can jump to `HardFault_Handler` instead of continuing the program.
 
 <RoadmapHome />

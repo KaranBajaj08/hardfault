@@ -1,8 +1,8 @@
 <section class="bit-mask-note not-content" aria-labelledby="bit-mask-note-title">
-<header>HardFault · Bit manipulation</header><h2 id="bit-mask-note-title">Pick one bit.</h2>
+<header>HardFault · Bit manipulation</header><h2 id="bit-mask-note-title">A one-bit mask</h2>
 <figure><div class="row" aria-label="Start with one"><span class="cell">0</span><span class="cell">0</span><span class="cell">0</span><span class="cell">0</span><span class="cell">0</span><span class="cell">0</span><span class="cell">0</span><span class="cell hot">1</span></div>
-<div class="cue"><svg viewBox="0 0 56 36" aria-hidden="true"><path d="M48 4 C45 23 31 31 7 27 M15 20 L6 27 L16 33" fill="none" stroke="#285783" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="scribble" id="cue">three spots left</span></div>
-<div class="row" id="result" aria-label="Mask: 00001000"><span class="cell">0</span><span class="cell">0</span><span class="cell">0</span><span class="cell">0</span><span class="cell hot">1</span><span class="cell">0</span><span class="cell">0</span><span class="cell">0</span></div><figcaption>Tap a bit number. Watch the 1 move.</figcaption></figure>
+<div class="cue"><svg viewBox="0 0 56 36" aria-hidden="true"><path d="M48 4 C45 23 31 31 7 27 M15 20 L6 27 L16 33" fill="none" stroke="#285783" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="scribble" id="cue">shift left by 3</span></div>
+<div class="row" id="result" aria-label="Mask: 00001000"><span class="cell">0</span><span class="cell">0</span><span class="cell">0</span><span class="cell">0</span><span class="cell hot">1</span><span class="cell">0</span><span class="cell">0</span><span class="cell">0</span></div><figcaption>The selected bit number is the shift count. The result has a 1 at that position.</figcaption></figure>
 <div class="controls" aria-label="Bit position"><button type="button" data-bit="7" aria-label="Bit 7" aria-pressed="false">7</button><button type="button" data-bit="6" aria-label="Bit 6" aria-pressed="false">6</button><button type="button" data-bit="5" aria-label="Bit 5" aria-pressed="false">5</button><button type="button" data-bit="4" aria-label="Bit 4" aria-pressed="false">4</button><button type="button" data-bit="3" aria-label="Bit 3" aria-pressed="true">3</button><button type="button" data-bit="2" aria-label="Bit 2" aria-pressed="false">2</button><button type="button" data-bit="1" aria-label="Bit 1" aria-pressed="false">1</button><button type="button" data-bit="0" aria-label="Bit 0" aria-pressed="false">0</button></div>
 <pre><code id="code" aria-live="polite">1u &lt;&lt; 3</code></pre>
 </section>
@@ -30,8 +30,8 @@ pre{margin:17px 0 0;white-space:pre-wrap}
 <script>
 const root = document.querySelector(".bit-mask-note");
 if (root) {
-const buttons=[...root.querySelectorAll('button')], result=root.querySelector('#result'), cells=[...result.children], words=['','one','two','three','four','five','six','seven'];
-function select(n){const pattern=(1<<n).toString(2).padStart(8,'0');cells.forEach((c,i)=>{c.textContent=pattern[i];c.classList.toggle('hot',pattern[i]==='1')});result.setAttribute('aria-label','Mask: '+pattern);root.querySelector('#cue').textContent=n===0?'stays at bit zero':words[n]+(n===1?' spot left':' spots left');root.querySelector('#code').textContent='1u << '+n;buttons.forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.bit)===n))}
+const buttons=[...root.querySelectorAll('button')], result=root.querySelector('#result'), cells=[...result.children];
+function select(n){const pattern=(1<<n).toString(2).padStart(8,'0');cells.forEach((c,i)=>{c.textContent=pattern[i];c.classList.toggle('hot',pattern[i]==='1')});result.setAttribute('aria-label','Mask: '+pattern);root.querySelector('#cue').textContent='shift left by '+n;root.querySelector('#code').textContent='1u << '+n;buttons.forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.bit)===n))}
 buttons.forEach(b=>b.addEventListener('click',()=>select(Number(b.dataset.bit))));
 }
 </script>

@@ -3,55 +3,55 @@
     {
       "id": "bits",
       "title": "Bit manipulation",
-      "desc": "Masks, shifts, and register fields.",
+      "desc": "Bitwise operators, masks, and fields within a register.",
       "prereqs": []
     },
     {
       "id": "arrays",
       "title": "Arrays and pointers",
-      "desc": "Index an array and follow a pointer.",
+      "desc": "An array stores elements next to each other. A pointer can refer to one of those elements.",
       "prereqs": []
     },
     {
       "id": "arithmetic",
       "title": "Pointer arithmetic",
-      "desc": "See what changes when a pointer moves.",
+      "desc": "Adding 1 to a pointer advances it by one element, not necessarily one byte.",
       "prereqs": []
     },
     {
       "id": "strings",
       "title": "Strings in C",
-      "desc": "Character buffers, the null terminator, and bounds.",
+      "desc": "A C string is a sequence of characters terminated by a zero byte.",
       "prereqs": []
     },
     {
       "id": "matrix",
       "title": "2D arrays and matrices",
-      "desc": "Rows, columns, and how they sit in memory.",
+      "desc": "In a C two-dimensional array, each row is stored contiguously, followed by the next row.",
       "prereqs": []
     },
     {
       "id": "structs",
       "title": "Structs",
-      "desc": "Group related values; see padding in a real layout.",
+      "desc": "A struct groups fields in one object. The compiler may add padding between fields or at the end.",
       "prereqs": []
     },
     {
       "id": "compile-c",
       "title": "How C code becomes firmware",
-      "desc": "Follow one C file through preprocessing, compilation, assembly, and linking into an ELF file.",
+      "desc": "A two-file Cortex-M4 build with preprocessed C, assembly, object files, an ELF, and a linker map.",
       "prereqs": []
     },
     {
       "id": "lists",
       "title": "Linked lists",
-      "desc": "Connect nodes and reverse a list.",
+      "desc": "A singly linked list stores a pointer to the next node in each node. Reversing it changes those pointers.",
       "prereqs": []
     },
     {
       "id": "trees",
       "title": "Trees",
-      "desc": "Walk through a binary tree.",
+      "desc": "A binary tree has up to two children per node. Traversal order determines when a node is visited relative to its children.",
       "prereqs": []
     }
   ],
@@ -59,43 +59,43 @@
     {
       "id": "frames",
       "title": "Function calls & stack frames",
-      "desc": "Sketch a call from main to foo and back.",
+      "desc": "A function call may reserve stack space for local data and saved registers. That space can be reused after the function returns.",
       "prereqs": []
     },
     {
       "id": "layout",
       "title": "C program memory map",
-      "desc": "Place code, globals, and locals in .text, .rodata, .data, .bss, stack, or heap. See what lives in flash versus RAM.",
+      "desc": "Code and initial values can live in flash. Writable globals, the stack, and the heap typically use RAM.",
       "prereqs": []
     },
     {
       "id": "addressing",
       "title": "Memory addressing & alignment",
-      "desc": "Explore byte addresses, aligned accesses, and the padding inside a C struct.",
+      "desc": "Memory addresses identify bytes. A type’s alignment determines which addresses can hold an object of that type.",
       "prereqs": []
     },
     {
       "id": "boot",
       "title": "Boot & startup",
-      "desc": "Follow a microcontroller from reset to main.",
+      "desc": "After reset, startup code prepares memory before calling main.",
       "prereqs": []
     },
     {
       "id": "regs",
       "title": "Registers & peripherals",
-      "desc": "Read and write hardware settings; GPIO, UART, I²C, and SPI.",
+      "desc": "Memory-mapped registers let firmware read and control peripherals through loads and stores.",
       "prereqs": []
     },
     {
       "id": "irq",
       "title": "Interrupts",
-      "desc": "See what happens when a peripheral needs attention.",
+      "desc": "An interrupt lets a device request CPU attention without waiting for software to poll it.",
       "prereqs": []
     },
     {
       "id": "hw-timer",
       "title": "Hardware timers",
-      "desc": "Count ticks and trigger an interrupt.",
+      "desc": "A hardware timer counts clock ticks and can signal an interrupt on a configured event.",
       "prereqs": []
     }
   ],
@@ -103,25 +103,25 @@
     {
       "id": "tasks",
       "title": "FreeRTOS tasks & scheduling",
-      "desc": "Follow a blocked task as it becomes ready, then runs.",
+      "desc": "A blocked task is waiting for an event or timeout. When that wait ends, it becomes ready and can be scheduled.",
       "prereqs": []
     },
     {
       "id": "queues",
       "title": "Queues",
-      "desc": "Pass data to a task without busy-waiting.",
+      "desc": "A queue passes data between tasks. A task can block while waiting for an item or for space.",
       "prereqs": []
     },
     {
       "id": "sync",
       "title": "Synchronization",
-      "desc": "Choose between a mutex, semaphore, condition variable, and spinlock.",
+      "desc": "Mutexes, semaphores, condition variables, and spinlocks solve different kinds of coordination problems.",
       "prereqs": []
     },
     {
       "id": "mutex",
       "title": "Mutexes",
-      "desc": "Give one thread at a time access to shared data; see what happens when the lock is busy.",
+      "desc": "A mutex lets one thread at a time use a shared resource.",
       "prereqs": [
         {
           "id": "sync",
@@ -132,7 +132,7 @@
     {
       "id": "semaphore",
       "title": "Semaphores",
-      "desc": "Signal that work arrived or count how many resources are available.",
+      "desc": "A semaphore can signal an event or count available resources.",
       "prereqs": [
         {
           "id": "sync",
@@ -143,7 +143,7 @@
     {
       "id": "condition-variable",
       "title": "Condition variables",
-      "desc": "Wait for a condition under a mutex, then recheck it before proceeding.",
+      "desc": "A thread waits on a condition variable and rechecks the shared condition under the mutex after waking.",
       "prereqs": [
         {
           "id": "mutex",
@@ -154,7 +154,7 @@
     {
       "id": "spinlock",
       "title": "Spinlocks",
-      "desc": "See why waiting in a loop can make sense for a short critical section, and why an ISR can deadlock on a lock held by the code it interrupted.",
+      "desc": "A spinlock waits by repeatedly checking the lock. An ISR must not spin on a lock held by the code it interrupted.",
       "prereqs": [
         {
           "id": "mutex",
@@ -165,7 +165,7 @@
     {
       "id": "memory-ordering",
       "title": "Out-of-order execution & memory ordering",
-      "desc": "Separate compiler reordering, CPU execution order, and what another core can observe.",
+      "desc": "Compiler reordering, CPU execution order, and the order in which memory operations become visible are separate concepts.",
       "prereqs": [
         {
           "id": "sync",
@@ -176,7 +176,7 @@
     {
       "id": "memory-barriers",
       "title": "Memory barriers",
-      "desc": "See what a barrier orders, when Arm DMB, DSB, and ISB differ, and why a barrier alone does not make a data race safe.",
+      "desc": "Arm DMB, DSB, and ISB have different ordering guarantees. A barrier alone does not make a C data race safe.",
       "prereqs": [
         {
           "id": "memory-ordering",
@@ -187,31 +187,31 @@
     {
       "id": "race",
       "title": "Interrupt race",
-      "desc": "See how an interrupt can mix an old sensor ID with a new reading.",
+      "desc": "If an interrupt updates a sample between two reads, a task can pair an old sensor ID with a new reading.",
       "prereqs": []
     },
     {
       "id": "ring",
       "title": "Ring buffers",
-      "desc": "Wrap around an array without moving the data.",
+      "desc": "A ring buffer keeps read and write positions in a fixed array and wraps each position at the end.",
       "prereqs": []
     },
     {
       "id": "spsc",
       "title": "Lock-free SPSC ring buffer",
-      "desc": "Hand data off between one producer and one consumer.",
+      "desc": "One producer and one consumer can share a ring buffer without a lock when they publish their positions with the right memory ordering.",
       "prereqs": []
     },
     {
       "id": "mpmc",
       "title": "MPMC ring buffer",
-      "desc": "Add multiple producers and consumers; start with a lock.",
+      "desc": "With more than one producer or consumer, threads need coordination when claiming the same slot.",
       "prereqs": []
     },
     {
       "id": "pubsub",
       "title": "Publish/subscribe",
-      "desc": "Deliver events to multiple interested subscribers.",
+      "desc": "A publisher sends an event without needing to know which subscribers receive it.",
       "prereqs": []
     }
   ],
@@ -219,7 +219,7 @@
     {
       "id": "allocator",
       "title": "Fixed-pool memory allocator",
-      "desc": "Build alloc and free with a fixed buffer.",
+      "desc": "A fixed-pool allocator hands out blocks from a reserved region and tracks which blocks are free.",
       "prereqs": [
         {
           "id": "arithmetic",
@@ -234,7 +234,7 @@
     {
       "id": "timers",
       "title": "Many software timers, one hardware timer",
-      "desc": "Track deadlines and decide what fires next.",
+      "desc": "Several software deadlines can share one hardware timer programmed for the next deadline.",
       "prereqs": [
         {
           "id": "hw-timer",
@@ -249,7 +249,7 @@
     {
       "id": "scheduler",
       "title": "Cooperative scheduler",
-      "desc": "Wake delayed tasks, then pick the next ready one.",
+      "desc": "A cooperative scheduler picks a ready task after the current task returns or yields.",
       "prereqs": [
         {
           "id": "tasks",
@@ -260,7 +260,7 @@
     {
       "id": "uart",
       "title": "UART packet parser",
-      "desc": "Assemble and validate a frame across reads.",
+      "desc": "A UART parser keeps its state across reads so it can assemble and validate a packet received in pieces.",
       "prereqs": [
         {
           "id": "regs",
@@ -279,7 +279,7 @@
     {
       "id": "write-memcpy",
       "title": "Implement memcpy in C",
-      "desc": "Copy a byte buffer without overlap; test zero length and exact boundaries.",
+      "desc": "Copy a fixed number of bytes between non-overlapping ranges. Test the byte count and the boundaries.",
       "prereqs": [
         {
           "id": "arithmetic",
@@ -290,7 +290,7 @@
     {
       "id": "write-memmove",
       "title": "Implement memmove in C",
-      "desc": "Draw two overlapping ranges and pick which direction to copy.",
+      "desc": "When two ranges overlap, the copy direction can determine whether unread source bytes are overwritten.",
       "prereqs": [
         {
           "id": "write-memcpy",
@@ -301,7 +301,7 @@
     {
       "id": "write-atoi",
       "title": "Implement atoi in C",
-      "desc": "Parse whitespace, sign, and digits; practice detecting overflow in a checked version.",
+      "desc": "Convert decimal text to an integer by handling whitespace, a sign, and digits. A checked version also reports overflow.",
       "prereqs": [
         {
           "id": "strings",
@@ -314,25 +314,25 @@
     {
       "id": "i2c",
       "title": "I²C (I2C)",
-      "desc": "Two-wire buses, device addresses, pull-ups, and ACK/NACK.",
+      "desc": "I²C uses a shared clock and data line, pull-ups, and device addresses.",
       "prereqs": []
     },
     {
       "id": "spi",
       "title": "SPI",
-      "desc": "Clock, data, chip select, and SPI modes.",
+      "desc": "SPI uses a clock and data lines; a chip-select signal usually identifies the device.",
       "prereqs": []
     },
     {
       "id": "uart-protocol",
       "title": "UART",
-      "desc": "Baud rate, start and stop bits, and framing.",
+      "desc": "UART sends asynchronous serial data with an agreed baud rate and frame format.",
       "prereqs": []
     },
     {
       "id": "choose-protocol",
       "title": "When to use I²C, SPI, or UART",
-      "desc": "Choose a link by pin count, how many devices you have, and how fast data needs to move.",
+      "desc": "Compare pin count, speed, and how many devices share the connection.",
       "prereqs": []
     }
   ],
@@ -340,13 +340,13 @@
     {
       "id": "cortex-registers",
       "title": "Cortex-M programmer’s model",
-      "desc": "Start with Cortex-M4: general registers, the stack pointer, link register, program counter, and status flags.",
+      "desc": "Cortex-M4 general-purpose registers, the stack pointer, link register, program counter, and status flags.",
       "prereqs": []
     },
     {
       "id": "cortex-memory",
       "title": "Cortex-M memory map",
-      "desc": "Tell the core’s address regions apart from a chip’s exact flash, SRAM, and peripheral addresses.",
+      "desc": "The core defines address regions; the chip reference manual gives the actual flash, SRAM, and peripheral ranges.",
       "prereqs": [
         {
           "id": "layout",
@@ -357,7 +357,7 @@
     {
       "id": "cortex-exceptions",
       "title": "Vector table, exceptions & NVIC",
-      "desc": "Follow an interrupt from a peripheral to its handler and see what the core saves on entry.",
+      "desc": "The vector table points to handlers, the NVIC manages external interrupts, and the core saves a basic context on exception entry.",
       "prereqs": [
         {
           "id": "cortex-registers",
@@ -372,7 +372,7 @@
     {
       "id": "write-isr",
       "title": "How to write an ISR",
-      "desc": "Use a timer interrupt to identify and acknowledge the source, capture what you need, and defer longer work.",
+      "desc": "A timer ISR can acknowledge the interrupt, record the event, and leave longer work to the main loop or a task.",
       "prereqs": [
         {
           "id": "cortex-exceptions",
@@ -385,7 +385,7 @@
     {
       "id": "thumb-basics",
       "title": "Reading Thumb assembly",
-      "desc": "Trace a few moves, loads, stores, and additions on Cortex-M.",
+      "desc": "Read register moves, memory loads and stores, and arithmetic in Cortex-M disassembly.",
       "prereqs": [
         {
           "id": "cortex-registers",
@@ -396,7 +396,7 @@
     {
       "id": "assembly-branches",
       "title": "Branches & loops",
-      "desc": "Follow a comparison, a conditional branch, and a loop in disassembly.",
+      "desc": "A comparison sets flags. A conditional branch uses those flags to choose the next instruction.",
       "prereqs": [
         {
           "id": "thumb-basics",
@@ -407,7 +407,7 @@
     {
       "id": "assembly-calls",
       "title": "Function calls & returns in assembly",
-      "desc": "Follow arguments, the return value, BL, LR, and the stack across a small C function call.",
+      "desc": "A function call uses the calling convention to pass arguments, return a result, and preserve required registers.",
       "prereqs": [
         {
           "id": "thumb-basics",

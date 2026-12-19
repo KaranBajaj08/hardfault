@@ -6,8 +6,8 @@ const address = (name: string, load = false) => {
   return fields?.[load ? 5 : 1];
 };
 const stages = [
-  ['source', 'C source', 'Two C files. main calls twice, which is defined in helper.c.'],
-  ['preprocess', 'Preprocess', 'INPUT expands to 3. No machine code yet.'],
+  ['source', 'C source', 'main.c calls twice. The function is defined in helper.c.'],
+  ['preprocess', 'Preprocess', 'The preprocessor replaces INPUT with 3 in main.i.'],
   ['compile', 'Compile', 'The compiler translates the preprocessed C into Cortex-M4 Thumb assembly.'],
   ['assemble', 'Assemble', 'The object already contains machine instructions. In main.o, the address for twice is still unresolved.'],
   ['link', 'Link', 'The linker combines the two object files, resolves the call, and places the sections.'],
@@ -17,8 +17,8 @@ const stages = [
 <section class="workbench not-content" aria-labelledby="workbench-title">
   <header>
     <p class="kicker">CORTEX-M4 · GNU ARM {example.toolchain}</p>
-    <h2 id="workbench-title">From C to ELF</h2>
-    <p>Pick a stage to inspect the files. Then leave out <code>helper.o</code> and see where the build fails.</p>
+    <h2 id="workbench-title">C build stages</h2>
+    <p>Each stage shows the output from the same two source files. The <code>Link helper.o</code> checkbox changes which object files are passed to the linker.</p>
   </header>
   <nav class="stages" aria-label="Build stages">
     {stages.map(([id, label]) => <button type="button" data-stage={id} aria-controls="build-output" aria-pressed={id === 'source'}>{label}</button>)}
@@ -34,14 +34,14 @@ const stages = [
     <pre tabindex="0" aria-label="Build output"><code data-output>{example.files.main.source}</code></pre>
   </div>
   <details><summary>View the linker script</summary><pre tabindex="0"><code>{example.script}</code></pre></details>
-  <p class="caption">Real outputs from a fixed example. This demo doesn’t compile edits or run code. The ELF demonstrates layout, not a bootable image.</p>
+  <p class="caption">These files were generated from the included example. The browser displays the results without compiling or running them. This ELF has no startup code or vector table.</p>
 </section>
 
 <section id="memory" class="workbench memory not-content" aria-labelledby="memory-title">
   <header>
     <p class="kicker">FLASH + RAM</p>
-    <h2 id="memory-title">Where does it live?</h2>
-    <p>First see what the linker places. Then simulate what changes while the program runs.</p>
+    <h2 id="memory-title">Flash and RAM layout</h2>
+    <p>The flash and RAM addresses come from the linker map. The stack and heap controls illustrate two changes that happen at runtime.</p>
   </header>
   <div class="memory-layout">
     <article>
@@ -57,9 +57,9 @@ const stages = [
       <div class="memory-card dynamic"><b>Heap</b><p data-heap>No block allocated</p><button type="button" data-allocate aria-pressed="false">Allocate 16 bytes</button></div>
     </article>
   </div>
-  <p class="caption">The stack and heap controls are a runtime sketch, not execution of this ELF. The example doesn’t call malloc. A real heap requires an allocator and RAM set aside for it.</p>
+  <p class="caption">The runtime controls do not execute the ELF. The heap control shows a separate allocation example; the C source does not call malloc.</p>
   <p class="caption"><a href="/c-and-cpp/memory-addressing/">Explore memory addressing and alignment →</a></p>
-  <p class="caption" data-memory-status role="status">The layout above is from the linked example.</p>
+  <p class="caption" data-memory-status role="status">Addresses shown for the successfully linked example.</p>
 </section>
 
 <script>
@@ -68,12 +68,12 @@ const stages = [
   if (lab) {
     const stages = Array.from(lab.querySelectorAll<HTMLButtonElement>('[data-stage]'));
     const notes: Record<string, string> = {
-      source: 'Two C files. main calls twice, which is defined in helper.c.',
-      preprocess: 'Look at main.i: INPUT expands to 3. No machine code yet.',
-      compile: 'C becomes Cortex-M4 Thumb assembly. Find the call to twice in main.s.',
-      assemble: 'The object contains machine instructions. In main.o, the call to twice has a relocation: a note for the linker to fill in its destination.',
-      link: 'The linker gives main and twice final addresses. Find them in the symbol table and disassembly.',
-      map: 'See where the linker placed .text, .data, and .bss. The map lists addresses and which object files contributed them.',
+      source: 'main.c calls twice. The function is defined in helper.c.',
+      preprocess: 'The preprocessor replaces INPUT with 3 in main.i.',
+      compile: 'main.s contains a Thumb branch-and-link instruction for the call to twice.',
+      assemble: 'main.o contains machine instructions, but the address of twice is still unknown. A relocation entry tells the linker where to fill it in.',
+      link: 'The ELF shows the final addresses of main and twice in its symbol table and disassembly.',
+      map: 'The linker map lists the addresses of .text, .data, and .bss and shows which object files contributed to each section.',
     };
     const selection = lab.querySelector<HTMLSelectElement>('[data-file]')!;
     const helper = lab.querySelector<HTMLInputElement>('[data-helper]')!;
@@ -89,10 +89,10 @@ const stages = [
       stages.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stage === stage)));
       state.textContent = linked ? 'Link succeeded' : 'Link failed';
       state.classList.toggle('failed', !linked);
-      memoryStatus.textContent = linked ? 'The layout above is from the linked example.' : 'No ELF was produced without helper.o. The diagram shows the successful example for comparison.';
+      memoryStatus.textContent = linked ? 'Addresses shown for the successfully linked example.' : 'No ELF was produced without helper.o. The diagram shows the successful example for comparison.';
       const isLinkStage = stage === 'link' || stage === 'map';
       selection.disabled = isLinkStage;
-      note.textContent = isLinkStage && !linked ? 'Both object files still exist. Without helper.o, the linker can’t find twice, so there is no final ELF or map for this build.' : notes[stage];
+      note.textContent = isLinkStage && !linked ? 'Both object files were assembled. The link fails because main.o refers to twice, but helper.o was not passed to the linker.' : notes[stage];
       if (stage === 'link' || stage === 'map') {
         heading.textContent = !linked ? 'Linker output' : stage === 'link' ? 'firmware.elf · inspection' : 'firmware.map';
         out.textContent = linked ? example[stage] : example.error;

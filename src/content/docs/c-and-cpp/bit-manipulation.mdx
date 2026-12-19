@@ -1,5 +1,5 @@
 ---
-title: Bit manipulation — from truth tables to register fields
+title: Bit manipulation in C
 description: Learn AND, OR, XOR, NOT, shifts, masks, and common bit manipulation patterns in C.
 sidebar:
   order: 1
@@ -9,11 +9,7 @@ import BitMaskNote from "../../../components/BitMaskNote.astro";
 
 <BitMaskNote />
 
-A firmware engineer often needs to change one part of a value while preserving everything else: enable a peripheral, inspect a status flag, or extract a sensor reading from a packed message. Bit manipulation gives us the tools to do that.
-
-This chapter starts with one bit and builds up to manipulating groups of bits in C. You should already be comfortable with variables, `if` statements, and basic arithmetic.
-
-By the end, you should be able to explain a bit operation using a truth table, construct a mask, set or clear flags, and extract or replace a field without damaging its neighbors.
+A peripheral register can hold several independent settings in one integer. To change one setting, select its bits with a mask and leave the other bits unchanged. The examples below use ordinary unsigned C values first, then explain what changes when the value is a hardware register.
 
 ## 1. Start with one bit
 
@@ -28,9 +24,7 @@ A bit has two possible values: **0** and **1**. For Boolean logic, we can interp
 | 1 | 0 | 0 |
 | 1 | 1 | 1 |
 
-Think of a motor that may run only when it is enabled **and** its safety interlock is satisfied.
-
-For manipulating individual bits in C, AND uses `&`. Two observations will become useful when we build masks:
+The C operator is `&`. A bit in the mask controls whether the corresponding input bit is kept:
 
 - AND with **0** forces the result to 0.
 - AND with **1** preserves the original bit.
@@ -44,9 +38,7 @@ For manipulating individual bits in C, AND uses `&`. Two observations will becom
 | 1 | 0 | 1 |
 | 1 | 1 | 1 |
 
-An alarm might activate when there is an overtemperature condition **or** an overcurrent condition. Both conditions being true still produces 1.
-
-C's bitwise OR operator is `|`:
+The C operator is `|`. It can set selected bits without changing the rest:
 
 - OR with **0** preserves the original bit.
 - OR with **1** forces the result to 1.
@@ -67,7 +59,7 @@ C uses `^`:
 - XOR with **0** preserves the original bit.
 - XOR with **1** flips the original bit.
 
-This makes XOR useful for toggling flags and identifying which bits changed between two readings. In C, `^` does **not** mean exponentiation.
+Use XOR to toggle selected flags or to compare two readings. The result of `old ^ new` has a 1 wherever the readings differ. In C, `^` is not exponentiation.
 
 ### NOT: invert the input
 
@@ -76,9 +68,7 @@ This makes XOR useful for toggling flags and identifying which bits changed betw
 | 0 | 1 |
 | 1 | 0 |
 
-C's bitwise NOT operator, `~`, flips every bit in its operand. We will return to the importance of the operand's width later.
-
-**Checkpoint:** Which operation forces a selected bit to 1? Which operation flips it? Answer: OR with 1 sets it; XOR with 1 toggles it.
+The C operator `~` flips all bits of the promoted operand. For example, complementing an 8-bit variable need not be an 8-bit operation.
 
 ## 2. Apply the same rules to a whole number
 
@@ -195,7 +185,7 @@ AND:    0010 1100 = 0x2C
 
 The inverted mask has a 0 only at the selected position. Bit 4 was already 0, so the value is unchanged. Clearing bit 3 instead produces `0010 0100` (`0x24`).
 
-Why not `value &= mask`? That keeps the selected bit and clears everything else—the opposite of the intended operation.
+Without the complement, `value &= mask` would keep the selected bit and clear the others.
 
 ### Toggle: XOR with the mask
 
@@ -239,7 +229,7 @@ flags &= ~(READY | BUSY);    /* Clear both; leave only ERROR. */
 
 ## 7. Extract and replace a field
 
-A flag represents one yes/no state. A **field** uses several bits to encode a number. Imagine a configuration value where bits **[6:4]** hold a three-bit mode, from 0 through 7. The notation includes both endpoints.
+A flag uses one bit. A field uses several bits to hold a value. In this example, bits **[6:4]** hold a mode from 0 to 7. The notation includes bits 6 and 4.
 
 ```text
 Position:  7  6  5  4  3  2  1  0
@@ -346,11 +336,9 @@ Likewise, `uint32_t result = 1 << 31;` still shifts the signed literal `1` befor
 
 Signed shifts introduce extra rules, especially for negative values and overflow. Keep the introductory patterns unsigned. The shift count must be less than the width of the **promoted left operand**, regardless of the destination variable's size.
 
-These type and shift rules follow the C language specification; CERT's unsigned-operand guidance is a useful coding convention. See the references below.
-
 ## 10. Applying this to actual hardware
 
-Our `config` and `flags` variables are ordinary values in RAM. A hardware register may have additional behavior defined by the device manual.
+The examples operate on ordinary C values. Before using the same operations on a device register, check what its reads and writes do.
 
 - `REGISTER |= mask` performs a read-modify-write. It is not automatically atomic; concurrent updates by an interrupt handler, another core, or hardware can be lost.
 - Some devices provide dedicated SET and CLEAR registers. Use the device's documented mechanism when appropriate.

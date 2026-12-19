@@ -31,10 +31,9 @@ const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-proto
   </nav>
   <section id="mind-map" class="map" aria-labelledby="map-title">
     <header class="map-heading">
-      <div><span class="eyebrow">THE HARDFAULT ROADMAP</span><h2 id="map-title">Explore the mind map</h2></div>
+      <div><span class="eyebrow">ROADMAP</span><h2 id="map-title">Topic map</h2></div>
       <a href="#topics">List view ↓</a>
     </header>
-    <p class="intro">Pick any topic to explore.</p>
     <div class="map-core">
       <div class="map-root"><b>Embedded systems</b><span>{total} topics · {catalog.length} branches</span></div>
     </div>
@@ -63,7 +62,6 @@ const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-proto
         </div>
       ))}
     </div>
-    <p class="map-foot">Branches group related topics. Open a node for related topics and to mark it studied.</p>
     <dialog class="topic-dialog" aria-labelledby="open-topic-title">
       <button type="button" class="close-topic" aria-label="Close topic" autofocus>×</button>
       <p class="eyebrow" data-dialog-track></p>
@@ -75,8 +73,8 @@ const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-proto
 
   <section id="topics" class="topics" tabindex="-1" aria-labelledby="topic-heading">
     <a href="#mind-map" class="back-map">↑ Back to the mind map</a>
-    <h2 id="topic-heading">Browse all topics</h2>
-    <p>Open a lesson or quick guide. Unwritten topics are marked Planned.</p>
+    <h2 id="topic-heading">Topic list</h2>
+    <p>Topics marked Planned don’t have a lesson yet.</p>
     <div class="filters" aria-label="Filter by topic">
       <button type="button" data-track="all" aria-pressed="true">All topics</button>
       {tracks.map(b => <button type="button" data-track={b.key} aria-pressed="false">{b.label}</button>)}
@@ -92,9 +90,9 @@ const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-proto
                 <p>{t.desc}</p>
                 {t.id === 'choose-protocol' && (
                   <ul class="protocol-guide">
-                    <li><strong>I²C:</strong> Pick it for several low-speed devices on the same two wires, such as a temperature sensor and an EEPROM. Each needs a compatible address.</li>
-                    <li><strong>SPI:</strong> Pick it for higher-throughput transfers, such as a display or flash chip, when you can spare more pins. Devices usually get their own chip-select line.</li>
-                    <li><strong>UART:</strong> Pick it for a simple link between two devices, such as a debug console or GPS module. There’s no shared clock; both ends agree on the baud rate and framing.</li>
+                    <li><strong>I²C:</strong> Several devices can share two signal wires. This is useful for parts such as a temperature sensor and an EEPROM, as long as their addresses don’t conflict.</li>
+                    <li><strong>SPI:</strong> SPI is a common choice for displays and flash chips that transfer more data. It usually uses more pins than I²C, including a separate chip-select line for each device.</li>
+                    <li><strong>UART:</strong> UART works well for links such as a debug console or GPS module. There’s no shared clock, so both ends use the same baud rate and frame format.</li>
                   </ul>
                 )}
                 {t.prereqs.length > 0 && <p>Related topics: {t.prereqs.map((dep, i) => <>{i ? ', ' : ''}<a href={`#${dep.id}`}>{dep.title}</a></>)}</p>}

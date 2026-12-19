@@ -1,16 +1,16 @@
 ---
 title: Memory addressing and alignment
-description: Tap byte addresses to see which bytes a value occupies and how alignment and padding work.
+description: Byte addresses, C pointer arithmetic, alignment, and struct padding.
 ---
 
 import MemoryAddressing from '../../../components/MemoryAddressing.astro';
 
 <MemoryAddressing />
 
-## How C moves through an array
+## Pointer arithmetic
 
 Addresses count bytes, but C pointer arithmetic counts elements. With a `uint32_t a[4]` at `0x20000000`, `&a[1]` is four bytes later, at `0x20000004`, not at `0x20000001`.
 
-A type's alignment is a separate property from its size. Use `_Alignof(T)` and `sizeof(T)` to check both for your target. Don't dereference a misaligned typed pointer just because a particular CPU supports some unaligned loads.
+A type's alignment is a separate property from its size. Use `_Alignof(T)` and `sizeof(T)` to check both for your target. A CPU may support some unaligned loads, but that does not make a misaligned typed pointer valid to dereference in C.
 
 [See where code, globals, stack, and heap live →](/c-and-cpp/compiler-playground/#memory)

@@ -4,15 +4,15 @@ const cells = Array.from({ length: 16 }, (_, i) => i);
 ---
 <section class="address-lab not-content" aria-labelledby="byte-grid">
   <header>
-    <p class="eyebrow">THE BYTE GRID</p>
-    <h2 id="byte-grid">One address, one byte</h2>
-    <p>Pick a value size and tap its starting address. The shaded boxes are the bytes it would occupy.</p>
+    <p class="eyebrow">MEMORY ADDRESSING</p>
+    <h2 id="byte-grid">Byte addresses</h2>
+    <p>Each box represents one byte. Choose a size and a starting address to highlight the bytes that value would occupy.</p>
   </header>
   <fieldset class="widths">
     <legend>Value size</legend>
     {[1, 2, 4, 8].map(n => <label><input type="radio" name="byte-width" value={n} checked={n === 4} /> {n} {n === 1 ? 'byte' : 'bytes'}</label>)}
   </fieldset>
-  <p class="base">Base address <code>0x20000000</code> · boxes show offsets in hex</p>
+  <p class="base">The first byte is at <code>0x20000000</code>. The boxes show hexadecimal offsets from that address.</p>
   <div class="bytes" role="group" aria-label="Byte addresses">
     {cells.map(i => (
       <button type="button" data-byte={i} data-covered={i < 4} aria-pressed={i === 0} aria-label={'Byte at 0x' + (base + i).toString(16).toUpperCase()}>
@@ -25,13 +25,13 @@ const cells = Array.from({ length: 16 }, (_, i) => i);
     <p data-rule>0x20000000 % 4 = 0. The first byte is on a 4-byte boundary.</p>
     <p data-range>4 bytes: 0x20000000 through 0x20000003.</p>
   </div>
-  <p class="footnote">This sketch requires alignment equal to the selected size. In real C, check the type’s alignment for your target.</p>
+  <p class="footnote">In this example, the required alignment is the same as the selected size. A C type’s alignment depends on the target and can differ from its size.</p>
 </section>
 
 <section class="address-lab not-content" aria-labelledby="padding-title">
-  <p class="eyebrow">SAME IDEA, INSIDE A STRUCT</p>
-  <h2 id="padding-title">Why the compiler adds padding</h2>
-  <p>Here the 4-byte value needs a 4-byte boundary. The compiler leaves three bytes after the 1-byte tag so the value can start at offset 4.</p>
+  <p class="eyebrow">C STRUCTS</p>
+  <h2 id="padding-title">Struct padding</h2>
+  <p>The tag starts at offset 0. The value needs 4-byte alignment, so offsets 1 through 3 are padding and the value starts at offset 4.</p>
   <pre><code>struct Sample {'{'}
     uint8_t  tag;
     uint32_t value;

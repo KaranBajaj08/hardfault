@@ -13,7 +13,10 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/KaranBajaj08/hardfault' }],
       editLink: { baseUrl: 'https://github.com/KaranBajaj08/hardfault/edit/main/' },
       customCss: ['./src/styles/custom.css'],
-      components: { SiteTitle: './src/components/LessonSidebarToggle.astro' },
+      components: {
+        SiteTitle: './src/components/LessonSidebarToggle.astro',
+        PageTitle: './src/components/HomeMasthead.astro',
+      },
       sidebar: [
         { label: 'Start here', slug: 'index' },
         { label: 'C & C++ fundamentals', items: [

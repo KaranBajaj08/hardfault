@@ -36,9 +36,28 @@ a ^ b   0110
 
 These operators act on individual bits. C’s logical operators `&&`, `||`, and `!` test whether whole values are zero or nonzero. For example, `2u & 4u` is 0 because the numbers share no set bits; `2u && 4u` is 1 because both numbers are nonzero.
 
+### What happens when you subtract 1
+
+For a nonzero unsigned value, find the **rightmost 1**, also called the lowest set bit. Every bit to its right is a 0. Subtracting 1 changes the bits like this:
+
+- The rightmost **1 becomes 0**.
+- Every **0 to its right becomes 1**.
+- The bits **to its left stay the same**.
+
+For example, in `0010 1100` the rightmost 1 is at bit 2 and is worth 4. Subtracting 1 borrows from that bit: it removes the 4 and puts back 3 (binary `11`) in the two positions to its right.
+
+```text
+Bit number   7 6 5 4 3 2 1 0
+x            0 0 1 0 1 1 0 0
+x - 1        0 0 1 0 1 0 1 1
+                       ^ ^ ^
+```
+
+If bit 0 is already 1, it turns to 0 and no other bits change.
+
 ### Brian Kernighan’s algorithm: count the set bits
 
-`x & (x - 1u)` clears the **rightmost 1** in a nonzero unsigned value. Subtracting 1 flips that 1 to 0 and changes the zeros to its right to ones. AND with the original value clears those new ones again.
+AND the original value with `x - 1u`. At the rightmost set bit, `1 & 0` gives 0. To its right, `0 & 1` also gives 0. The bits to its left match, so AND leaves them unchanged. That’s why `x & (x - 1u)` clears exactly one set bit.
 
 ```text
 x         0010 1100

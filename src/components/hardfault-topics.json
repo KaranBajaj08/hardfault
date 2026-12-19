@@ -37,6 +37,12 @@
       "prereqs": []
     },
     {
+      "id": "compile-c",
+      "title": "How C code becomes firmware",
+      "desc": "Follow one C file through preprocessing, compilation, assembly, and linking into an ELF file.",
+      "prereqs": []
+    },
+    {
       "id": "lists",
       "title": "Linked lists",
       "desc": "Connect nodes and reverse a list.",
@@ -58,8 +64,8 @@
     },
     {
       "id": "layout",
-      "title": "Memory layout & alignment",
-      "desc": "RAM vs. flash, stack vs. heap, and alignment.",
+      "title": "C program memory map & alignment",
+      "desc": "Place code, globals, and locals in .text, .rodata, .data, .bss, stack, or heap. See what lives in flash versus RAM.",
       "prereqs": []
     },
     {
@@ -103,8 +109,74 @@
     {
       "id": "sync",
       "title": "Synchronization",
-      "desc": "Compare mutexes, semaphores, and atomics.",
+      "desc": "Choose between a mutex, semaphore, condition variable, and spinlock.",
       "prereqs": []
+    },
+    {
+      "id": "mutex",
+      "title": "Mutexes",
+      "desc": "Give one thread at a time access to shared data; see what happens when the lock is busy.",
+      "prereqs": [
+        {
+          "id": "sync",
+          "title": "Synchronization"
+        }
+      ]
+    },
+    {
+      "id": "semaphore",
+      "title": "Semaphores",
+      "desc": "Signal that work arrived or count how many resources are available.",
+      "prereqs": [
+        {
+          "id": "sync",
+          "title": "Synchronization"
+        }
+      ]
+    },
+    {
+      "id": "condition-variable",
+      "title": "Condition variables",
+      "desc": "Wait for a condition under a mutex, then recheck it before proceeding.",
+      "prereqs": [
+        {
+          "id": "mutex",
+          "title": "Mutexes"
+        }
+      ]
+    },
+    {
+      "id": "spinlock",
+      "title": "Spinlocks",
+      "desc": "See why waiting in a loop can make sense for a short critical section, and why an ISR can deadlock on a lock held by the code it interrupted.",
+      "prereqs": [
+        {
+          "id": "mutex",
+          "title": "Mutexes"
+        }
+      ]
+    },
+    {
+      "id": "memory-ordering",
+      "title": "Out-of-order execution & memory ordering",
+      "desc": "Separate compiler reordering, CPU execution order, and what another core can observe.",
+      "prereqs": [
+        {
+          "id": "sync",
+          "title": "Synchronization"
+        }
+      ]
+    },
+    {
+      "id": "memory-barriers",
+      "title": "Memory barriers",
+      "desc": "See what a barrier orders, when Arm DMB, DSB, and ISB differ, and why a barrier alone does not make a data race safe.",
+      "prereqs": [
+        {
+          "id": "memory-ordering",
+          "title": "Out-of-order execution & memory ordering"
+        }
+      ]
     },
     {
       "id": "race",
@@ -149,7 +221,7 @@
         },
         {
           "id": "layout",
-          "title": "Memory layout & alignment"
+          "title": "C program memory map & alignment"
         }
       ]
     },
@@ -197,6 +269,39 @@
           "title": "UART"
         }
       ]
+    },
+    {
+      "id": "write-memcpy",
+      "title": "Implement memcpy in C",
+      "desc": "Copy a byte buffer without overlap; test zero length and exact boundaries.",
+      "prereqs": [
+        {
+          "id": "arithmetic",
+          "title": "Pointer arithmetic"
+        }
+      ]
+    },
+    {
+      "id": "write-memmove",
+      "title": "Implement memmove in C",
+      "desc": "Draw two overlapping ranges and pick which direction to copy.",
+      "prereqs": [
+        {
+          "id": "write-memcpy",
+          "title": "Implement memcpy in C"
+        }
+      ]
+    },
+    {
+      "id": "write-atoi",
+      "title": "Implement atoi in C",
+      "desc": "Parse whitespace, sign, and digits; practice detecting overflow in a checked version.",
+      "prereqs": [
+        {
+          "id": "strings",
+          "title": "Strings in C"
+        }
+      ]
     }
   ],
   [
@@ -223,6 +328,90 @@
       "title": "When to use I²C, SPI, or UART",
       "desc": "Choose a link by pin count, how many devices you have, and how fast data needs to move.",
       "prereqs": []
+    }
+  ],
+  [
+    {
+      "id": "cortex-registers",
+      "title": "Cortex-M programmer’s model",
+      "desc": "Start with Cortex-M4: general registers, the stack pointer, link register, program counter, and status flags.",
+      "prereqs": []
+    },
+    {
+      "id": "cortex-memory",
+      "title": "Cortex-M memory map",
+      "desc": "Tell the core’s address regions apart from a chip’s exact flash, SRAM, and peripheral addresses.",
+      "prereqs": [
+        {
+          "id": "layout",
+          "title": "C program memory map & alignment"
+        }
+      ]
+    },
+    {
+      "id": "cortex-exceptions",
+      "title": "Vector table, exceptions & NVIC",
+      "desc": "Follow an interrupt from a peripheral to its handler and see what the core saves on entry.",
+      "prereqs": [
+        {
+          "id": "cortex-registers",
+          "title": "Cortex-M programmer’s model"
+        },
+        {
+          "id": "irq",
+          "title": "Interrupts"
+        }
+      ]
+    },
+    {
+      "id": "write-isr",
+      "title": "How to write an ISR",
+      "desc": "Use a timer interrupt to identify and acknowledge the source, capture what you need, and defer longer work.",
+      "prereqs": [
+        {
+          "id": "cortex-exceptions",
+          "title": "Vector table, exceptions & NVIC"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "id": "thumb-basics",
+      "title": "Reading Thumb assembly",
+      "desc": "Trace a few moves, loads, stores, and additions on Cortex-M.",
+      "prereqs": [
+        {
+          "id": "cortex-registers",
+          "title": "Cortex-M programmer’s model"
+        }
+      ]
+    },
+    {
+      "id": "assembly-branches",
+      "title": "Branches & loops",
+      "desc": "Follow a comparison, a conditional branch, and a loop in disassembly.",
+      "prereqs": [
+        {
+          "id": "thumb-basics",
+          "title": "Reading Thumb assembly"
+        }
+      ]
+    },
+    {
+      "id": "assembly-calls",
+      "title": "Function calls & returns in assembly",
+      "desc": "Follow arguments, the return value, BL, LR, and the stack across a small C function call.",
+      "prereqs": [
+        {
+          "id": "thumb-basics",
+          "title": "Reading Thumb assembly"
+        },
+        {
+          "id": "frames",
+          "title": "Function calls & stack frames"
+        }
+      ]
     }
   ]
 ]

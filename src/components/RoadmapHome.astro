@@ -8,7 +8,12 @@ const branches = [
   { key: 'os', label: 'OS & concurrency', hint: 'Tasks, interrupts, queues', mark: '⇄' },
   { key: 'labs', label: 'Design labs', hint: 'Build it in C', mark: '⊕' },
 ];
-const tracks = [...branches, { key: 'protocols', label: 'Protocols' }];
+const tracks = [
+  ...branches,
+  { key: 'protocols', label: 'Protocols' },
+  { key: 'cortex-m', label: 'ARM Cortex-M' },
+  { key: 'assembly', label: 'Assembly basics' },
+];
 const catalog = tracks.map((track, i) => ({ ...track, topics: groups[i] }));
 ---
 <div class="hf-home not-content">

@@ -64,8 +64,14 @@
     },
     {
       "id": "layout",
-      "title": "C program memory map & alignment",
+      "title": "C program memory map",
       "desc": "Place code, globals, and locals in .text, .rodata, .data, .bss, stack, or heap. See what lives in flash versus RAM.",
+      "prereqs": []
+    },
+    {
+      "id": "addressing",
+      "title": "Memory addressing & alignment",
+      "desc": "Explore byte addresses, aligned accesses, and the padding inside a C struct.",
       "prereqs": []
     },
     {
@@ -221,7 +227,7 @@
         },
         {
           "id": "layout",
-          "title": "C program memory map & alignment"
+          "title": "C program memory map"
         }
       ]
     },
@@ -344,7 +350,7 @@
       "prereqs": [
         {
           "id": "layout",
-          "title": "C program memory map & alignment"
+          "title": "C program memory map"
         }
       ]
     },

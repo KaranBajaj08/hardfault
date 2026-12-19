@@ -71,7 +71,7 @@
     {
       "id": "regs",
       "title": "Registers & peripherals",
-      "desc": "Read and write hardware settings; GPIO, UART, I\u00b2C, and SPI.",
+      "desc": "Read and write hardware settings; GPIO, UART, I²C, and SPI.",
       "prereqs": []
     },
     {
@@ -191,8 +191,38 @@
         {
           "id": "ring",
           "title": "Ring buffers"
+        },
+        {
+          "id": "uart-protocol",
+          "title": "UART"
         }
       ]
+    }
+  ],
+  [
+    {
+      "id": "i2c",
+      "title": "I²C (I2C)",
+      "desc": "Two-wire buses, device addresses, pull-ups, and ACK/NACK.",
+      "prereqs": []
+    },
+    {
+      "id": "spi",
+      "title": "SPI",
+      "desc": "Clock, data, chip select, and SPI modes.",
+      "prereqs": []
+    },
+    {
+      "id": "uart-protocol",
+      "title": "UART",
+      "desc": "Baud rate, start and stop bits, and framing.",
+      "prereqs": []
+    },
+    {
+      "id": "choose-protocol",
+      "title": "When to use I²C, SPI, or UART",
+      "desc": "Choose a link by pin count, how many devices you have, and how fast data needs to move.",
+      "prereqs": []
     }
   ]
 ]

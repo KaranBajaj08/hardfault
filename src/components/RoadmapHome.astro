@@ -8,7 +8,8 @@ const branches = [
   { key: 'os', label: 'OS & concurrency', hint: 'Tasks, interrupts, queues', mark: '⇄' },
   { key: 'labs', label: 'Design labs', hint: 'Build it in C', mark: '⊕' },
 ];
-const catalog = branches.map((branch, i) => ({ ...branch, topics: groups[i] }));
+const tracks = [...branches, { key: 'protocols', label: 'Protocols' }];
+const catalog = tracks.map((track, i) => ({ ...track, topics: groups[i] }));
 ---
 <div class="hf-home not-content">
   <section class="map" aria-labelledby="map-title">
@@ -37,20 +38,27 @@ const catalog = branches.map((branch, i) => ({ ...branch, topics: groups[i] }));
   <section id="topics" class="topics" tabindex="-1" aria-labelledby="topic-heading">
     <span class="eyebrow">02 / EXPLORE</span>
     <h2 id="topic-heading">Browse all topics</h2>
-    <p>One lesson is ready. The rest show what’s planned.</p>
+    <p>Open a lesson or quick guide. Unwritten topics are marked Planned.</p>
     <div class="filters" aria-label="Filter by topic">
       <button type="button" data-track="all" aria-pressed="true">All topics</button>
-      {branches.map(b => <button type="button" data-track={b.key} aria-pressed="false">{b.label}</button>)}
+      {tracks.map(b => <button type="button" data-track={b.key} aria-pressed="false">{b.label}</button>)}
     </div>
     <div class="catalog">
       {catalog.map(b => (
-        <section class="track" data-group={b.key} aria-label={b.label}>
+        <section class="track" id={`track-${b.key}`} data-group={b.key} aria-label={b.label}>
           <h3>{b.label}</h3>
           {b.topics.map(t => (
             <details id={t.id}>
-              <summary><span>{t.title}</span><span class:list={['status', { available: t.id === 'bits' }]}>{t.id === 'bits' ? 'Read now' : t.id === 'arrays' ? 'Up next' : 'Planned'}</span></summary>
+              <summary><span>{t.title}</span><span class:list={['status', { available: t.id === 'bits' || t.id === 'choose-protocol' }]}>{t.id === 'bits' ? 'Read now' : t.id === 'choose-protocol' ? 'Quick guide' : t.id === 'arrays' ? 'Up next' : 'Planned'}</span></summary>
               <div class="detail">
                 <p>{t.desc}</p>
+                {t.id === 'choose-protocol' && (
+                  <ul class="protocol-guide">
+                    <li><strong>I²C:</strong> Pick it for several low-speed devices on the same two wires, such as a temperature sensor and an EEPROM. Each needs a compatible address.</li>
+                    <li><strong>SPI:</strong> Pick it for higher-throughput transfers, such as a display or flash chip, when you can spare more pins. Devices usually get their own chip-select line.</li>
+                    <li><strong>UART:</strong> Pick it for a simple link between two devices, such as a debug console or GPS module. There’s no shared clock; both ends agree on the baud rate and framing.</li>
+                  </ul>
+                )}
                 {t.prereqs.length > 0 && <p>Start with: {t.prereqs.map((dep, i) => <>{i ? ', ' : ''}<a href={`#${dep.id}`}>{dep.title}</a></>)}</p>}
                 {t.id === 'bits' && <a class="lesson" href={lesson}>Open lesson →</a>}
                 <label><input type="checkbox" data-studied={t.id} /> Mark as studied</label>
@@ -138,7 +146,7 @@ const catalog = branches.map((branch, i) => ({ ...branch, topics: groups[i] }));
   .filters button { border:1px solid #a4ad99; border-radius:30px; background:transparent; padding:6px 12px; font-size:13px; }
   .filters button[aria-pressed="true"] { background:#214e3e; color:white; border-color:#214e3e; }
   .catalog { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start; }
-  .track[hidden] { display:none; }
+  .track { scroll-margin-top:5rem; }\n  .track[hidden] { display:none; }
   .catalog:has(.track[hidden]) { grid-template-columns:1fr; }
   .track h3 { margin:7px 0; color:var(--green); font-size:15px; }
   details { border-top:1px solid #dbe1d3; }
@@ -147,6 +155,8 @@ const catalog = branches.map((branch, i) => ({ ...branch, topics: groups[i] }));
   .status { color:#4f5b50; font-size:11px; font-weight:700; background:#eeefe6; border-radius:20px; padding:1px 8px; white-space:nowrap; }
   .status.available { color:#135839; background:#dcefdc; }
   .detail { padding:0 0 12px; }
+  .protocol-guide { list-style:disc; padding-inline-start:1.25rem; margin:8px 0; font-size:14px; color:var(--quiet); }
+  .protocol-guide li + li { margin-top:6px; }
   .detail label { display:block; margin-top:5px; font-size:12px; cursor:pointer; }
   .detail input { accent-color:var(--green); }
   .detail a { color:var(--green); text-decoration:underline; }

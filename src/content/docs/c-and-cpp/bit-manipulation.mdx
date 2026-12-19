@@ -170,6 +170,7 @@ With a 32-bit `unsigned int`, the shift count must be between **0 and 31**. A co
 8. [Check whether an unsigned value is odd](#check-whether-an-unsigned-value-is-odd)
 9. [Clear the lowest set bit](#clear-the-lowest-set-bit)
 10. [Check whether an unsigned value is a power of two](#check-whether-an-unsigned-value-is-a-power-of-two)
+11. [Check memory alignment and align an address up or down](#check-memory-alignment-and-align-an-address-up-or-down)
 
 The snippets use `<stdint.h>` (and `<stdbool.h>` for `bool`), unsigned operands, and a target with 8-bit bytes and 32-bit `unsigned int`. Each example is independent. Most diagrams show just the low eight bits; omitted upper bits are zero unless noted. Binary patterns in the diagrams are illustrations. A suffix of `u`, as in `0x2Cu`, makes the literal unsigned.
 
@@ -345,6 +346,58 @@ A power of two has exactly one bit set. Clearing that bit leaves zero. Check for
 ```c
 bool power_of_two = (x != 0u) && ((x & (x - 1u)) == 0u);
 ```
+
+### Check memory alignment and align an address up or down
+
+An address is aligned to 8 bytes if it’s a multiple of 8. In binary, multiples of 8 end in three zeros. Multiples of 4 end in two zeros, and multiples of 16 end in four zeros.
+
+For a nonzero power-of-two alignment, `alignment - 1` gives you a mask of those low bits. AND the address with that mask. If the result is zero, the address is already aligned. Otherwise the result tells you how many bytes past the previous boundary it is.
+
+| Alignment | Mask | Low bits that must be zero |
+| --- | --- | --- |
+| 4 bytes | `0x03` | 2 |
+| 8 bytes | `0x07` | 3 |
+| 16 bytes | `0x0F` | 4 |
+
+Take address `0x2000000C`. It’s already aligned to 4 bytes, but it’s 4 bytes past an 8-byte boundary. To **align down**, clear the masked bits and get `0x20000008`. To **align up**, add the mask first, then clear the same bits. That gives `0x20000010`. If the address is already aligned, both operations leave it unchanged.
+
+```text
+Shown below: only the low byte of each address.
+
+Address                0000 1100   0x0C
+8-byte mask            0000 0111   0x07
+Address & mask         0000 0100   4 bytes past the boundary
+
+Align down:
+Address & ~mask        0000 1000   0x08
+
+Align up:
+Address + mask         0001 0011   0x13
+Then AND with ~mask    0001 0000   0x10
+```
+
+```c
+#include <stdbool.h>
+#include <stdint.h>
+
+uintptr_t addr = 0x2000000Cu;
+uintptr_t alignment = 8u;
+uintptr_t mask = alignment - 1u;
+
+bool aligned = (addr & mask) == 0u;  /* false */
+uintptr_t down = addr & ~mask;      /* 0x20000008 */
+
+/* Check for overflow before adding. */
+if (addr <= UINTPTR_MAX - mask) {
+    uintptr_t up = (addr + mask) & ~mask;  /* 0x20000010 */
+    /* Use up here, after checking the available space. */
+    (void)up;
+}
+```
+
+In a bump allocator, align the next available address **up** so the allocation starts at or after the current position. Those extra bytes are padding. Check that both the padding and the requested allocation fit in the remaining buffer. Aligning **down** is useful for finding a containing block’s start, not for picking the next free address.
+
+If the caller supplies the alignment, reject zero or a non-power-of-two before constructing the mask. These formulas operate on integer addresses; they don’t make an out-of-bounds address usable. See [Memory Addressing & Alignment](../memory-addressing/) for an interactive byte grid.
 
 ### Test: AND, then compare with zero
 

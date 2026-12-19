@@ -1,0 +1,76 @@
+---
+import DefaultSiteTitle from '@astrojs/starlight/components/SiteTitle.astro';
+const { hasSidebar } = Astro.locals.starlightRoute;
+---
+
+<DefaultSiteTitle />
+{hasSidebar && (
+  <button
+    type="button"
+    class="sidebar-toggle"
+    aria-controls="starlight__sidebar"
+    aria-expanded="true"
+    data-lesson-sidebar-toggle
+    hidden
+  >Hide sidebar</button>
+)}
+
+<style>
+  .sidebar-toggle { display: none; }
+
+  @media screen and (min-width: 50rem) {
+    .sidebar-toggle:not([hidden]) {
+      display: inline-flex;
+      align-items: center;
+      align-self: center;
+      flex: none;
+      margin-inline-start: 0.75rem;
+      min-height: 2rem;
+      padding: 0.2rem 0.6rem;
+      border: 1px solid var(--sl-color-gray-5);
+      border-radius: 0.4rem;
+      color: var(--sl-color-white);
+      background: transparent;
+      font: inherit;
+      font-size: 0.8125rem;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .sidebar-toggle:hover { background: var(--sl-color-gray-6); }
+    .sidebar-toggle:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
+
+    :global(:root[data-has-sidebar][data-lesson-sidebar-collapsed]) {
+      --sl-content-inline-start: 0rem;
+    }
+
+    :global(:root[data-has-sidebar][data-lesson-sidebar-collapsed] #starlight__sidebar) {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('[data-lesson-sidebar-toggle]');
+  if (button && document.getElementById('starlight__sidebar')) {
+    const storageKey = 'hardfault-lesson-sidebar-collapsed';
+    const root = document.documentElement;
+    let collapsed = false;
+
+    try { collapsed = localStorage.getItem(storageKey) === 'true'; } catch {}
+
+    const render = () => {
+      root.toggleAttribute('data-lesson-sidebar-collapsed', collapsed);
+      button.setAttribute('aria-expanded', String(!collapsed));
+      button.textContent = collapsed ? 'Show sidebar' : 'Hide sidebar';
+    };
+
+    render();
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      collapsed = !collapsed;
+      render();
+      try { localStorage.setItem(storageKey, String(collapsed)); } catch {}
+    });
+  }
+</script>

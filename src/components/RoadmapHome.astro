@@ -18,7 +18,7 @@ const catalog = tracks.map((track, i) => ({ ...track, topics: groups[i] }));
 const lanes = [['c', 'labs'], ['hardware', 'cortex-m', 'assembly'], ['os', 'protocols']];
 const symbols = ['{ }', '▤', '⇄'];
 const total = groups.flat().length;
-const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-protocol' ? 'Quick guide' : id === 'arrays' ? 'Up next' : 'Planned';
+const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-protocol' ? 'Quick guide' : 'Planned';
 ---
 <div class="hf-home not-content">
   <section id="mind-map" class="map" aria-labelledby="map-title">
@@ -26,10 +26,9 @@ const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-proto
       <div><span class="eyebrow">THE HARDFAULT ROADMAP</span><h2 id="map-title">Explore the mind map</h2></div>
       <a href="#topics">List view ↓</a>
     </header>
-    <p class="intro">Tap any topic. Start with bits, or jump straight to what you need.</p>
+    <p class="intro">Pick any topic to explore.</p>
     <div class="map-core">
       <div class="map-root"><b>Embedded systems</b><span>{total} topics · {catalog.length} branches</span></div>
-      <button type="button" class="start-button" data-map-topic="bits" aria-haspopup="dialog">Start with bit manipulation <span aria-hidden="true">↗</span></button>
     </div>
     <div class="map-lanes">
       {lanes.map((keys, i) => (
@@ -56,7 +55,7 @@ const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-proto
         </div>
       ))}
     </div>
-    <p class="map-foot">Branches group related topics. Open a node for suggested prerequisites and to mark it studied.</p>
+    <p class="map-foot">Branches group related topics. Open a node for related topics and to mark it studied.</p>
     <dialog class="topic-dialog" aria-labelledby="open-topic-title">
       <button type="button" class="close-topic" aria-label="Close topic" autofocus>×</button>
       <p class="eyebrow" data-dialog-track></p>
@@ -80,7 +79,7 @@ const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-proto
           <h3>{b.label}</h3>
           {b.topics.map(t => (
             <details id={t.id}>
-              <summary><span>{t.title}</span><span class:list={['status', { available: t.id === 'bits' || t.id === 'choose-protocol' }]}>{t.id === 'bits' ? 'Read now' : t.id === 'choose-protocol' ? 'Quick guide' : t.id === 'arrays' ? 'Up next' : 'Planned'}</span></summary>
+              <summary><span>{t.title}</span><span class:list={['status', { available: t.id === 'bits' || t.id === 'choose-protocol' }]}>{status(t.id)}</span></summary>
               <div class="detail">
                 <p>{t.desc}</p>
                 {t.id === 'choose-protocol' && (
@@ -90,7 +89,7 @@ const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-proto
                     <li><strong>UART:</strong> Pick it for a simple link between two devices, such as a debug console or GPS module. There’s no shared clock; both ends agree on the baud rate and framing.</li>
                   </ul>
                 )}
-                {t.prereqs.length > 0 && <p>Start with: {t.prereqs.map((dep, i) => <>{i ? ', ' : ''}<a href={`#${dep.id}`}>{dep.title}</a></>)}</p>}
+                {t.prereqs.length > 0 && <p>Related topics: {t.prereqs.map((dep, i) => <>{i ? ', ' : ''}<a href={`#${dep.id}`}>{dep.title}</a></>)}</p>}
                 {t.id === 'bits' && <a class="lesson" href={lesson}>Open lesson →</a>}
                 <label><input type="checkbox" data-studied={t.id} /> Mark as studied</label>
               </div>
@@ -194,8 +193,6 @@ const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-proto
   .map-root b { font-size:19px; }
   .map-root span { color:#d6e4d7; font:12px ui-monospace,monospace; }
   button { cursor:pointer; font:inherit; color:inherit; }
-  .start-button { background:#e5efde; color:#174634; border:1px solid #89a68e; padding:6px 11px; min-height:38px; border-radius:9px; margin-top:10px; font-size:13px; font-weight:690; }
-  .start-button:hover { background:#d9ebd2; }
   .map-lanes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; position:relative; }
   .map-lanes::before { content:''; position:absolute; top:0; height:2px; left:calc(16.666% - 4.67px); right:calc(16.666% - 4.67px); background:#829b87; }
   .map-lane { position:relative; display:grid; align-content:start; gap:16px; min-width:0; padding-top:15px; }

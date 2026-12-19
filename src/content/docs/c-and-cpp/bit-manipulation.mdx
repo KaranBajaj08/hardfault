@@ -1,413 +1,218 @@
 ---
 title: Bit manipulation in C
-description: Learn AND, OR, XOR, NOT, shifts, masks, and common bit manipulation patterns in C.
+description: AND, OR, NOT, XOR, Kernighan’s algorithm, and seven firmware interview questions with C examples.
 sidebar:
   order: 1
 ---
 
 import BitMaskNote from "../../../components/BitMaskNote.astro";
 
+## Bitwise operations
+
+A bit is either 0 or 1. In the diagrams, bit **0** is on the right. The next bit to its left is bit **1**.
+
+```text
+Bit number:   7 6 5 4 3 2 1 0
+Example:      0 0 0 1 0 0 1 0   = 0x12
+```
+
+| Operation | C | What it does |
+| --- | --- | --- |
+| AND | `a & b` | Returns 1 only where both bits are 1. AND with 0 clears a bit; AND with 1 keeps it. |
+| OR | `a \| b` | Returns 1 where either bit is 1. OR with 0 keeps a bit; OR with 1 sets it. |
+| NOT | `~a` | Flips every bit of the promoted operand. A 0 becomes 1, and a 1 becomes 0. |
+| XOR | `a ^ b` | Returns 1 where the bits differ. XOR with 0 keeps a bit; XOR with 1 flips it. |
+
+Here are the same operations on a pair of four-bit patterns. The NOT line only shows the lowest four bits.
+
+```text
+a       1010
+b       1100
+a & b   1000
+a | b   1110
+~a      0101
+a ^ b   0110
+```
+
+These operators act on individual bits. C’s logical operators `&&`, `||`, and `!` test whether whole values are zero or nonzero. For example, `2u & 4u` is 0 because the numbers share no set bits; `2u && 4u` is 1 because both numbers are nonzero.
+
+### Brian Kernighan’s algorithm: count the set bits
+
+`x & (x - 1u)` clears the **rightmost 1** in a nonzero unsigned value. Subtracting 1 flips that 1 to 0 and changes the zeros to its right to ones. AND with the original value clears those new ones again.
+
+```text
+x         0010 1100
+x - 1     0010 1011
+AND       0010 1000
+
+Repeating:  0010 1100 → 0010 1000 → 0010 0000 → 0000 0000
+```
+
+```c
+unsigned count_bits(uint32_t x)
+{
+    unsigned count = 0;
+    while (x != 0u) {
+        x &= x - 1u;
+        ++count;
+    }
+    return count;
+}
+```
+
+For `0x2C`, the loop runs three times and returns 3. For 0, it does not run.
+
+## Common interview questions
+
+1. [Set a bit](#set-a-bit)
+2. [Clear a bit](#clear-a-bit)
+3. [Toggle a bit](#toggle-a-bit)
+4. [Extract a bit field](#extract-a-bit-field)
+5. [Set a bit field](#set-a-bit-field)
+6. [Reverse the bits in a byte](#reverse-the-bits-in-a-byte)
+7. [Swap adjacent bits](#swap-adjacent-bits)
+
+The snippets use `<stdint.h>`, unsigned operands, and a target with 8-bit bytes and 32-bit `unsigned int`. Each example is independent. Most diagrams show just the low eight bits.
+
+### Set a bit
+
+**Example:** Set bit 3 in `0x12`. Move a 1 into position 3 with `1u << 3`, then OR it with the value. The mask is zero everywhere else, so the other bits stay the same.
+
+```c
+uint32_t x = 0x12u;
+uint32_t mask = 1u << 3;
+x |= mask;  /* 0x1A */
+```
+
+```text
+x       0001 0010   0x12
+mask    0000 1000
+OR      0001 1010   0x1A
+```
+
 <BitMaskNote />
 
-A peripheral register can hold several independent settings in one integer. To change one setting, select its bits with a mask and leave the other bits unchanged. The examples below use ordinary unsigned C values first, then explain what changes when the value is a hardware register.
+### Clear a bit
 
-## 1. Start with one bit
-
-A bit has two possible values: **0** and **1**. For Boolean logic, we can interpret these as false and true. A truth table lists every possible input combination and the corresponding output.
-
-### AND: both inputs must be 1
-
-| A | B | A AND B |
-| --- | --- | --- |
-| 0 | 0 | 0 |
-| 0 | 1 | 0 |
-| 1 | 0 | 0 |
-| 1 | 1 | 1 |
-
-The C operator is `&`. A bit in the mask controls whether the corresponding input bit is kept:
-
-- AND with **0** forces the result to 0.
-- AND with **1** preserves the original bit.
-
-### OR: at least one input must be 1
-
-| A | B | A OR B |
-| --- | --- | --- |
-| 0 | 0 | 0 |
-| 0 | 1 | 1 |
-| 1 | 0 | 1 |
-| 1 | 1 | 1 |
-
-The C operator is `|`. It can set selected bits without changing the rest:
-
-- OR with **0** preserves the original bit.
-- OR with **1** forces the result to 1.
-
-### XOR: the inputs must differ
-
-| A | B | A XOR B |
-| --- | --- | --- |
-| 0 | 0 | 0 |
-| 0 | 1 | 1 |
-| 1 | 0 | 1 |
-| 1 | 1 | 0 |
-
-XOR means **exclusive OR**. Unlike OR, its result is 0 when both inputs are 1.
-
-C uses `^`:
-
-- XOR with **0** preserves the original bit.
-- XOR with **1** flips the original bit.
-
-Use XOR to toggle selected flags or to compare two readings. The result of `old ^ new` has a 1 wherever the readings differ. In C, `^` is not exponentiation.
-
-### NOT: invert the input
-
-| A | NOT A |
-| --- | --- |
-| 0 | 1 |
-| 1 | 0 |
-
-The C operator `~` flips all bits of the promoted operand. For example, complementing an 8-bit variable need not be an 8-bit operation.
-
-## 2. Apply the same rules to a whole number
-
-Number bit positions from the right, beginning at **bit 0**. Bit position `n` has unsigned value 2 to the power of `n`.
-
-```text
-Position:  7   6   5   4   3   2   1   0
-Weight:  128  64  32  16   8   4   2   1
-Bits:      0   0   1   0   1   1   0   0
-```
-
-This pattern represents `32 + 8 + 4 = 44`. Bit 0 is the **least significant bit (LSB)**. In this eight-bit view, bit 7 is the **most significant bit (MSB)**. Bit numbering describes a value; it does not depend on the order in which its bytes are stored in memory.
-
-Each hexadecimal digit represents four bits. The same value is `0x2C`: `2` represents `0010`, and `C` represents `1100`.
-
-Bitwise operators apply the single-bit truth table independently to every position:
-
-```text
-       A = 0010 1100 = 0x2C
-       B = 0000 1111 = 0x0F
---------------------------------
-   A & B = 0000 1100 = 0x0C
-   A | B = 0010 1111 = 0x2F
-   A ^ B = 0010 0011 = 0x23
-```
-
-For example, the mask `0000 1111` used with AND preserves the lower four bits and clears the upper four bits.
-
-### Conventions for the C examples
-
-Examples target **C11/C17 on systems with eight-bit bytes and 32-bit `unsigned int`**, a common embedded configuration. They use `<stdint.h>` types such as `uint32_t`, and `<stdbool.h>` for `bool`. The runnable example checks these platform assumptions.
-
-We use hexadecimal constants with a `u` suffix, such as `0x2Cu` or `1u`, to make them unsigned. Binary strings in diagrams are illustrations, not C literals. Most diagrams show only the low eight bits of a 32-bit value; omitted upper bits are zero unless stated otherwise.
-
-## 3. Bitwise logic is different from Boolean conditions
-
-| Purpose | Operators | What they operate on |
-| --- | --- | --- |
-| Bit manipulation | `&`, `\|`, `^`, `~` | Individual bits of integer values |
-| Logical conditions | `&&`, `\|\|`, `!` | Whether an entire value is zero or nonzero |
-
-Consider two numbers that are both nonzero but have no set bits in common:
+**Example:** Clear bit 3 in `0x1A`. Invert the mask so there is a 0 at bit 3 and a 1 everywhere else. Then AND it with the value.
 
 ```c
-unsigned int a = 2u;  /* 0010 */
-unsigned int b = 4u;  /* 0100 */
-
-/* a & b  is 0: no shared 1 bits. */
-/* a && b is 1: both numbers are nonzero. */
-/* !a     is 0: a is true as a condition. */
-```
-
-In C, logical results are `int` values of 0 or 1. `&&` and `||` also short-circuit: they skip the right operand when the left operand determines the result. Bitwise `&` and `|` do not provide that protection. Use logical operators to combine conditions; use bitwise operators to inspect or change bits.
-
-## 4. Move bits with shifts
-
-The operator `<<` shifts left; `>>` shifts right.
-
-```text
-Value:          0000 1101 = 13
-Shift left 1:   0001 1010 = 26
-Shift right 1:  0000 0110 =  6
-```
-
-For unsigned values, right shift fills vacated high positions with zeros. Left shift fills vacated low positions with zeros. Bits shifted beyond the operation's width are discarded; shifting does not rotate them to the other end.
-
-Shifting left by `n` multiplies an unsigned value by 2 to the power of `n`, modulo its unsigned range. Shifting right divides by that power of two, discarding the remainder. Choose shifts when expressing bit positions, rather than assuming they are always faster than arithmetic.
-
-### Construct a one-bit mask
-
-A **mask** is a pattern that selects the bits an operation should affect.
-
-```c
-unsigned int bit = 5u;
-uint32_t mask = 1u << bit;  /* 0x20: only bit 5 is set. */
+uint32_t x = 0x1Au;
+uint32_t mask = 1u << 3;
+x &= ~mask;  /* 0x12 */
 ```
 
 ```text
-1u:       0000 0001
-1u << 5:  0010 0000
+x       0001 1010   0x1A
+~mask   1111 0111   low 8 bits
+AND     0001 0010   0x12
 ```
 
-Under our 32-bit `unsigned int` assumption, the shift count must be between **0 and 31**. A count of 32 is not a way to obtain zero: the expression has undefined behavior. Check a runtime bit index before constructing the mask.
+### Toggle a bit
 
-## 5. Set, clear, toggle, and test a bit
-
-Start each example independently with `value = 0x2C` (`0010 1100`) and select bit 4 using `mask = 1u << 4` (`0001 0000`).
-
-### Set: OR with the mask
+**Example:** Toggle bit 3 in `0x12`. XOR flips the bit at the mask’s 1 and leaves the others unchanged. Applying it twice restores the original value.
 
 ```c
-value |= mask;  /* Equivalent here to value = value | mask. */
+uint32_t x = 0x12u;
+uint32_t mask = 1u << 3;
+x ^= mask;  /* 0x1A */
 ```
 
 ```text
-Value:  0010 1100
-Mask:   0001 0000
-OR:     0011 1100 = 0x3C
+x       0001 0010   0x12
+mask    0000 1000
+XOR     0001 1010   0x1A
 ```
 
-The mask's 1 forces bit 4 to 1. Every mask bit that is 0 leaves its corresponding value bit alone. Setting an already-set bit leaves it set.
+### Extract a bit field
 
-### Clear: AND with the inverted mask
+**Example:** Get bits **[6:4]** from `0xB5`. That is a three-bit field starting at bit 4. AND with the field mask, then shift right by 4 to put the result at bit 0.
 
 ```c
-value &= ~mask;
+uint32_t x = 0xB5u;
+uint32_t mask = 0x7u << 4;  /* 0x70 */
+uint32_t field = (x & mask) >> 4;  /* 3 */
 ```
 
 ```text
-Value:  0010 1100
-~Mask:  1110 1111  (low eight bits)
-AND:    0010 1100 = 0x2C
+x         1011 0101   0xB5
+mask      0111 0000   bits 6, 5, 4
+x & mask  0011 0000
+>> 4      0000 0011   3
 ```
 
-The inverted mask has a 0 only at the selected position. Bit 4 was already 0, so the value is unchanged. Clearing bit 3 instead produces `0010 0100` (`0x24`).
+### Set a bit field
 
-Without the complement, `value &= mask` would keep the selected bit and clear the others.
-
-### Toggle: XOR with the mask
+**Example:** Replace bits **[6:4]** in `0xB5` with 5. First clear those bits. Then shift 5 to bit 4 and OR it in. OR alone cannot clear any 1s left over from the old value.
 
 ```c
-value ^= mask;
-```
-
-Bit 4 changes from 0 to 1, producing `0x3C`. Repeat the operation and it returns to `0x2C`. Setting twice preserves the set state; toggling twice restores the original state.
-
-### Test: AND, then compare with zero
-
-```c
-bool is_set = (value & mask) != 0u;
-```
-
-The result is false for the original value. When a selected bit is set, `value & mask` returns that bit's weight, not necessarily 1. For bit 4, the nonzero result is `0x10`.
-
-Use `(value & mask) != 0u`, not `(value & mask) == 1u`.
-
-## 6. Work with multiple flags
-
-Combine single-bit masks using OR. Named masks make the intent easier to read:
-
-```c
-const uint32_t READY = 1u << 0;
-const uint32_t ERROR = 1u << 2;
-const uint32_t BUSY  = 1u << 5;
-
-uint32_t flags = READY | BUSY;
-uint32_t selected = READY | ERROR;
-
-bool any = (flags & selected) != 0u;        /* true */
-bool all = (flags & selected) == selected;  /* false */
-bool none = (flags & selected) == 0u;       /* false */
-
-flags |= ERROR;              /* Add ERROR; preserve READY and BUSY. */
-flags &= ~(READY | BUSY);    /* Clear both; leave only ERROR. */
-```
-
-**Any** asks whether at least one selected bit is set. **All** asks whether every selected bit is set. With an empty mask, `any` is false and `all` is true; reject an empty selection if that is inappropriate for your API.
-
-## 7. Extract and replace a field
-
-A flag uses one bit. A field uses several bits to hold a value. In this example, bits **[6:4]** hold a mode from 0 to 7. The notation includes bits 6 and 4.
-
-```text
-Position:  7  6  5  4  3  2  1  0
-Value:     1  0  1  1  0  1  0  1 = 0xB5
-              -------
-Mode:         0  1  1             = 3
-```
-
-### Extract: mask, then shift down
-
-```c
-const unsigned int MODE_SHIFT = 4u;
-const uint32_t MODE_MASK = 0x7u << MODE_SHIFT;  /* 0x70 */
-uint32_t config = 0xB5u;
-
-uint32_t mode = (config & MODE_MASK) >> MODE_SHIFT;  /* 3 */
+uint32_t x = 0xB5u;
+uint32_t mask = 0x7u << 4;
+uint32_t field = 5u;  /* Must fit in 3 bits: 0 through 7. */
+x = (x & ~mask) | ((field << 4) & mask);  /* 0xD5 */
 ```
 
 ```text
-0xB5 & 0x70:  1011 0101 & 0111 0000 = 0011 0000
-Shift by 4:                            0000 0011
+Original    1011 0101   0xB5
+Cleared     1000 0101   x & ~mask
+New field   0101 0000   5 << 4
+OR          1101 0101   0xD5
 ```
 
-### Replace: clear the old field, then insert the new one
+For variable-width fields, validate the position and width before shifting. A 32-bit field must start at bit 0; use `UINT32_MAX` for its mask rather than shifting by 32. Masking an oversized field value truncates it, so check the input if you need to reject it.
+
+### Reverse the bits in a byte
+
+**Example:** Reverse all eight bits in `0xB0`. Read the input from right to left by taking its low bit and shifting it right. On each pass, shift the result left to make room for that bit. Run the loop exactly eight times, even if the remaining input becomes zero.
 
 ```c
-uint32_t new_mode = 5u;  /* Must be in the range 0..7. */
-config = (config & ~MODE_MASK)
-       | ((new_mode << MODE_SHIFT) & MODE_MASK);  /* 0xD5 */
+uint8_t reverse_bits8(uint8_t x)
+{
+    uint8_t result = 0;
+    for (unsigned i = 0; i < 8; ++i) {
+        result = (uint8_t)(((unsigned)result << 1) | (x & 1u));
+        x >>= 1;
+    }
+    return result;
+}
 ```
 
 ```text
-Original:     1011 0101
-Clear [6:4]:  1000 0101
-New mode:     0101 0000
-Combine:      1101 0101 = 0xD5
+Bit number       7 6 5 4 3 2 1 0
+Input   (0xB0)   1 0 1 1 0 0 0 0
+Result  (0x0D)   0 0 0 0 1 1 0 1
 ```
 
-Simply OR-ing the new mode into the old value would combine the two encodings. Here, old mode `011` OR new mode `101` becomes `111` (7), rather than the intended 5.
+Bit 0 moves to bit 7, bit 1 moves to bit 6, and so on. If the question asks for a 32-bit reversal, use an unsigned 32-bit input and result and run 32 iterations.
 
-Masking the shifted input prevents it from changing neighboring bits, but does not validate it: input 13 would silently truncate to 5. Reject an out-of-range mode when that indicates a caller error.
+### Swap adjacent bits
 
-## 8. Two common interview patterns
-
-### Check whether an unsigned value is odd
+**Example:** Swap pairs in `0xB0`. Within each pair, move the right bit left and the left bit right. Unlike reversing the byte, this does not move any pair to another position.
 
 ```c
-bool odd = (value & 1u) != 0u;
+uint8_t swap_adjacent_bits8(uint8_t x)
+{
+    unsigned right_bits = (x & 0x55u) << 1;
+    unsigned left_bits  = (x & 0xAAu) >> 1;
+    return (uint8_t)(right_bits | left_bits);
+}
 ```
-
-Every binary place except bit 0 contributes an even number. Only bit 0 determines oddness.
-
-### Clear the lowest set bit
-
-```c
-value &= value - 1u;
-```
-
-Subtracting 1 changes the lowest 1 to 0 and changes all lower zeros to ones. AND with the original value clears that lowest 1 and preserves the higher bits:
 
 ```text
-value:      0010 1100
-value - 1:  0010 1011
-AND:        0010 1000
+Input                 10 11 00 00   0xB0
+Mask for right bits   01 01 01 01   0x55
+Mask for left bits    10 10 10 10   0xAA
+Right bits moved      00 10 00 00
+Left bits moved       01 01 00 00
+OR                    01 11 00 00   0x70
 ```
 
-A nonzero unsigned power of two has exactly one set bit, so removing it leaves zero:
+For bits 0 through 31, use `uint32_t` and repeat the mask patterns across all four bytes: `0x55555555u` and `0xAAAAAAAAu`.
 
-```c
-bool power_of_two = (value != 0u)
-                 && ((value & (value - 1u)) == 0u);
-```
+## C and hardware notes
 
-The nonzero check matters: zero is not a power of two. Under unsigned arithmetic, `0u - 1u` wraps, and the AND expression alone would incorrectly accept zero.
+- To test a bit, use `(x & mask) != 0u`. A set bit does not always evaluate to 1; bit 3 alone evaluates to `0x08`.
+- Shifts by an amount greater than or equal to the width of the promoted left operand are undefined. On this target, `1u << 31` is valid; `1u << 32` is not.
+- `x |= mask` and `x &= ~mask` are read-modify-write operations. On hardware registers, check for dedicated set/clear registers, write-one-to-clear bits, and read side effects. `volatile` does not make the access atomic.
 
-## 9. C pitfalls worth learning early
-
-### Parenthesize the bit operation before comparing
-
-```c
-/* Wrong grouping: value & (mask == 0u) */
-if (value & mask == 0u) { /* ... */ }
-
-/* Intended grouping */
-if ((value & mask) == 0u) { /* ... */ }
-```
-
-Similarly, prefer `1u << (bit + 1u)` to relying on readers remembering precedence.
-
-### The operation's type matters, not just its destination
-
-`uint8_t` values undergo integer promotion before many operations. On the platform assumed here, they promote to `int`:
-
-```c
-uint8_t byte = 0x0Fu;
-uint8_t inverted = (uint8_t)(~(unsigned int)byte);  /* 0xF0 */
-```
-
-The explicit unsigned conversion makes the complement operate on an unsigned value. The final conversion retains the low eight bits. The complement itself was not an eight-bit operation.
-
-Likewise, `uint32_t result = 1 << 31;` still shifts the signed literal `1` before assignment. On our assumed platform, use `1u << 31` for the top bit. On a target with a different integer width, choose a sufficiently wide unsigned operand and revisit the shift bounds.
-
-### Use unsigned operands for bit patterns
-
-Signed shifts introduce extra rules, especially for negative values and overflow. Keep the introductory patterns unsigned. The shift count must be less than the width of the **promoted left operand**, regardless of the destination variable's size.
-
-## 10. Applying this to actual hardware
-
-The examples operate on ordinary C values. Before using the same operations on a device register, check what its reads and writes do.
-
-- `REGISTER |= mask` performs a read-modify-write. It is not automatically atomic; concurrent updates by an interrupt handler, another core, or hardware can be lost.
-- Some devices provide dedicated SET and CLEAR registers. Use the device's documented mechanism when appropriate.
-- A **write-one-to-clear** status bit is cleared by writing 1 to it. The ordinary `&= ~mask` recipe does not apply. A read-modify-write can also accidentally clear other pending flags.
-- Read side effects and reserved bits require following the register's documented access rules.
-
-`volatile` does not make a read-modify-write atomic. Treat the recipes as operations on values first, then check the peripheral's register semantics before applying them to hardware.
-
-## 11. Practice
-
-Try these before opening the answers. Treat the values as unsigned, using the platform assumptions above.
-
-1. For `A = 0xA6` and `B = 0x3C`, calculate `A & B`, `A | B`, and `A ^ B`.
-2. Start with `0x52`. Set bit 0, then clear bit 4, then toggle bit 6. What remains?
-3. Write a condition that checks whether **both** bits 1 and 7 are set.
-4. Extract bits [5:3] from `0xD8`.
-5. Replace bits [5:3] in `0xD8` with the value 2, preserving all other bits.
-6. Explain why `value & (1u << 5) == 1u` is not a correct test for bit 5.
-7. Explain why `config |= new_mode << 4` cannot reliably replace a field.
-8. Why is `1u << 32` invalid under this chapter's platform assumptions?
-
-<details>
-<summary>Answers and explanations</summary>
-
-1. AND: `0x24`; OR: `0xBE`; XOR: `0x9A`.
-2. `0x52 → 0x53 → 0x43 → 0x03`.
-3. With `mask = (1u << 1) | (1u << 7)`, use `(value & mask) == mask`.
-4. `(0xD8u & 0x38u) >> 3` gives 3.
-5. `(0xD8u & ~0x38u) | ((2u << 3) & 0x38u)` gives `0xD0`.
-6. Equality binds before AND. Even with corrected parentheses, a set bit 5 yields `0x20`, not 1. Use `(value & (1u << 5)) != 0u`.
-7. OR cannot clear old 1 bits that need to become 0. Clear the field first.
-8. The shift count equals the width of the promoted left operand. C requires a smaller count.
-
-</details>
-
-## Quick reference
-
-For unsigned `value` and `mask`, with valid shift counts:
-
-| Intent | Expression |
-| --- | --- |
-| Construct a mask for bit `n` | `1u << n` |
-| Set selected bits | `value \|= mask` |
-| Clear selected bits | `value &= ~mask` |
-| Toggle selected bits | `value ^= mask` |
-| Any selected bit is set | `(value & mask) != 0u` |
-| All selected bits are set | `(value & mask) == mask` |
-| No selected bits are set | `(value & mask) == 0u` |
-| Extract a field | `(value & mask) >> shift` |
-| Replace a field | `(value & ~mask) \| ((field << shift) & mask)` |
-| Clear the lowest set bit | `value &= value - 1u` |
-
-## Run the examples
-
-The repository includes [examples/bit-manipulation/basics.c](https://github.com/KaranBajaj08/hardfault/blob/main/examples/bit-manipulation/basics.c), a host-runnable C11 program. It checks the truth tables, worked examples, and exercise answers, plus boundary bit positions and field preservation. No board is required.
-
-From the repository root:
-
-```sh
-cc -std=c11 -Wall -Wextra -Werror -pedantic examples/bit-manipulation/basics.c -o /tmp/hardfault-bit-basics
-/tmp/hardfault-bit-basics
-```
-
-Expected output: `All bit manipulation checks passed.`
-
-## References
-
-- [WG14 C11 committee draft N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf): integer promotions (§6.3.1.1), unary operators (§6.5.3.3), shifts (§6.5.7), and bitwise/logical operators (§6.5.10–14).
-- [SEI CERT C: INT13-C — Use bitwise operators only on unsigned operands](https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/recommendations/integers-int/int13-c/).
-- [SEI CERT C: INT34-C — Shift-count bounds](https://wiki.sei.cmu.edu/confluence/pages/viewpage.action?pageId=88014861).
-
-For hardware applications, consult the reference manual for the exact microcontroller and register being accessed.
+[Runnable C examples](https://github.com/KaranBajaj08/hardfault/blob/main/examples/bit-manipulation/basics.c)

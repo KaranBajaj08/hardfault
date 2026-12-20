@@ -1,0 +1,61 @@
+---
+const bytes = [12,87,34,56];
+---
+<figure class="bus-demo not-content">
+  <strong>Cortex-M4 · 32-bit data bus</strong>
+  <div class="choices" role="group" aria-label="Read size">
+    {[1,2,4].map(n => <button type="button" data-size={n} aria-pressed={n===1?'true':'false'}>{n} {n===1?'byte':'bytes'}</button>)}
+  </div>
+  <div class="grid">
+    {bytes.map((byte,i) => (
+      <div>
+        <small>+0{i}</small>
+        <b>{byte}</b>
+        <div class="lane" data-active={String(i===1)}>
+          <small>Lane {i}</small>
+          <span>{i===1?byte:'—'}</span>
+        </div>
+      </div>
+    ))}
+  </div>
+  <output aria-live="polite">LDRB at +01 reads 87 using lane 1.</output>
+  <figcaption>Top row shows RAM. The shaded lanes carry the requested bytes to the CPU. A dash means the CPU ignores that lane. This example uses little-endian byte order.</figcaption>
+</figure>
+<script>
+  const demo = document.querySelector('.bus-demo');
+  if (demo) {
+    const buttons = demo.querySelectorAll<HTMLButtonElement>('button');
+    const lanes = demo.querySelectorAll<HTMLElement>('.lane');
+    const values = demo.querySelectorAll('b');
+    const status = demo.querySelector('output')!;
+    buttons.forEach(button => button.addEventListener('click', () => {
+      const size = Number(button.dataset.size);
+      const start = size === 1 ? 1 : 0;
+      buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+      lanes.forEach((lane,i) => {
+        const active = i >= start && i < start + size;
+        lane.dataset.active = String(active);
+        lane.querySelector('span')!.textContent = active ? values[i].textContent : '—';
+      });
+      status.textContent = size === 1 ? 'LDRB at +01 reads 87 using lane 1.'
+        : size === 2 ? 'LDRH at +00 reads two bytes using lanes 0 and 1.'
+        : 'LDR at +00 reads four bytes using all four lanes.';
+    }));
+  }
+</script>
+<style>
+  .bus-demo {background:#f3f8ef;color:#193f35;border:1px solid #bfd4c8;border-radius:16px;padding:clamp(10px,3vw,24px);text-align:center;margin:1.2rem 0}
+  .choices,.grid {display:grid;gap:6px;margin:14px auto;grid-template-columns:repeat(3,1fr)}
+  .grid {grid-template-columns:repeat(4,1fr)}
+  button,b,.lane {border-radius:8px;padding:9px 2px;border:1px solid #a1bbae;background:white;color:inherit}
+  button {cursor:pointer;font:600 14px system-ui;min-height:42px}
+  button[aria-pressed=true],.lane[data-active=true] {background:#155445;color:white}
+  button:focus-visible {outline:3px solid #966122;outline-offset:2px}
+  b,span,small,output {display:block}
+  b,span {font:700 18px monospace}
+  small {font:13px monospace;margin:4px 0}
+  .lane {position:relative;margin-top:26px;background:#e0e9e4}
+  .lane[data-active=true]::before {content:'↓';position:absolute;top:-28px;left:0;width:100%;font:bold 20px/26px system-ui;color:#155445}
+  output {font-weight:650}
+  .bus-demo figcaption {font-size:14px;color:#38564c;margin-top:8px}
+</style>

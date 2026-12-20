@@ -3,6 +3,7 @@ title: Memory addressing and alignment
 description: Watch a microcontroller read one byte from RAM. Then explore what changes when it reads several bytes together.
 ---
 
+import BusLanes from '../../../components/BusLanes.astro';
 import MemoryRead from '../../../components/MemoryRead.astro';
 import MemoryAddressing from '../../../components/MemoryAddressing.astro';
 
@@ -24,28 +25,75 @@ In **byte-addressable memory**, each byte has its own address. Moving from `0x10
 
 In our example, one byte holds eight bits. That gives us 256 possible values, enough for a battery percentage from 0 to 100.
 
-## Reading more than one byte
+## How much does a 32-bit processor read?
 
-Suppose we want to store a larger number, like a step count of 50,000. Let’s give it four bytes. The CPU now needs two pieces of information.
+Go back to the battery example. The CPU only wants the **one byte** holding 87. Can a 32-bit processor read just that byte? **Yes.** Let’s see how an Arm Cortex-M4 does it.
 
-- **Where to start** — the address of the first byte.
-- **How much to read** — four consecutive bytes.
+A **bus** is a set of connections that carries information between the CPU and other parts of the chip. Three signals matter for our read.
 
-Starting at `0x1000` gives us bytes `0x1000` through `0x1003`. Moving the start by just one byte changes which group of bytes the hardware needs to fetch.
+- **Address** — Which location? The CPU sends the address of the battery reading.
+- **Transfer size** — How much data? The CPU requests one byte.
+- **Read data** — What comes back? The CPU takes the value 87 from the selected part of the data bus.
 
-## Why the starting address matters
+The Cortex-M4 has a 32-bit System data bus. Divide those 32 bits into four groups of eight. Each group can carry one byte and is called a **byte lane**. A transfer can use one, two or all four lanes.
 
-Picture a simple memory interface that returns **one aligned group of four bytes** per transfer. Its first group here starts at `0x1000`, the next at `0x1004`. Each box below is one byte. The numbers are offsets from `0x1000`.
+## Watch the data bus
+
+Let’s put the same example in Cortex-M4 RAM starting at `0x20000000`. We’ll use short offsets, so **+01** means `0x20000001`. Each column below is one lane. Try changing the size of the read.
+
+<BusLanes />
+
+The name of the CPU instruction tells us how much data the program asks for. A **load** copies data from memory into a register, a small storage location inside the CPU.
+
+| Cortex-M4 instruction | Bytes read | Naturally aligned start |
+| --- | --- | --- |
+| `LDRB` (byte) | 1 | Any byte address |
+| `LDRH` (halfword) | 2 | Multiple of 2 |
+| `LDR` (word) | 4 | Multiple of 4 |
+
+For the battery reading, `LDRB` places 87 in a 32-bit register and fills the upper 24 bits with zeros. Those zeros come from the CPU. It didn’t need three more bytes from RAM.
+
+<details>
+<summary>Does the memory hardware still read four bytes internally?</summary>
+
+It might. A memory controller could read a wider group internally and supply the requested byte. For a byte transfer, only the selected lane needs to contain valid data. To find out what happens inside the memory, check the specific chip’s memory controller documentation.
+
+The same distinction applies to a 64-bit data bus. It can carry eight bytes at once, but a bus that supports smaller transfers can also carry a single requested byte. The width of the address bus determines how many different addresses can be represented.
+
+</details>
+
+## Why does alignment matter?
+
+**Alignment** describes where a value starts. For a naturally aligned four-byte read, the first byte sits at a multiple of four. That puts all four bytes together on the lanes the hardware expects for one word transfer.
+
+Now compare two ways to read four bytes. The offsets below are the same ones we used in the bus diagram.
 
 <MemoryAddressing view="compare" />
 
-In the second row, the processor needs the last three bytes of one group and the first byte of the next. Hardware that supports this read can fetch both groups, select the requested bytes and combine them. That extra work can cost time. Other processors or instructions may raise a **fault**, which interrupts normal execution.
+At **+00**, the Cortex-M4 can read the word in one transfer. At **+01**, three bytes are in group A and one is in group B. The bus cannot carry those four bytes as a single aligned word transfer.
 
-**Alignment** is a rule about where a value may start. For 4-byte alignment, the starting address must be a multiple of 4. A one-byte value only needs 1-byte alignment, so every byte address works.
+In ordinary RAM, with unaligned access allowed, here’s how the Cortex-M4 handles that second `LDR`.
 
-The groups above are a teaching model. Real processors differ by instruction, memory type and configuration. Crossing a line in the drawing doesn’t predict an exact number of CPU cycles.
+| Transfer | Bytes requested | Size |
+| --- | --- | --- |
+| 1 | +01 | 1 byte |
+| 2 | +02 and +03 | 2 bytes |
+| 3 | +04 | 1 byte |
+
+The CPU combines the pieces into one register. **One instruction, two groups of addresses, three bus transfers.** Extra transfers can cost time. The exact number of clock cycles depends on the memory system.
+
+This is why byte addressing and alignment coexist. **Every byte has an address. Only some addresses let the CPU read a whole word in one transfer.**
+
+<details>
+<summary>Can a misaligned read stop the program?</summary>
+
+Yes. Cortex-M4 can trap unaligned reads when the `UNALIGN_TRP` setting is enabled. Some instructions, including `LDRD`, require alignment regardless of this setting. Peripheral registers also have access rules of their own. The example above assumes ordinary RAM. Other Cortex-M cores can behave differently.
+
+</details>
 
 ## Try moving the starting address
+
+This grid uses the shorter addresses from our first diagram. Each row still holds four bytes. The grid counts rows touched, not bus transfers. The 8-byte option shows a layout with 8-byte alignment.
 
 <MemoryAddressing view="lab" />
 
@@ -109,3 +157,9 @@ For a one-byte or two-byte requirement, yes. For a four-byte requirement, no. Th
 [Explore where code, globals, the stack and the heap live →](/c-and-cpp/compiler-playground/#memory)
 
 For more detail, see [Unaligned memory accesses in the Linux kernel documentation](https://docs.kernel.org/core-api/unaligned-memory-access.html).
+
+### Arm references
+
+- [Cortex-M4 Devices Generic User Guide, sections 3.3.5 and 3.4](https://documentation-service.arm.com/static/5f2ac4ab60a93e65927bbdbf)
+- [Cortex-M4 Technical Reference Manual, bus interfaces](https://pages.hmc.edu/brake/class/e155/fa21/assets/doc/DDI0439B_cortex_m4_r0p0.pdf)
+- [AMBA AHB protocol, data buses and byte lanes](https://documentation-service.arm.com/static/5f91607cf86e16515cdc3b4b)

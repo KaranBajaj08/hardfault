@@ -1,0 +1,62 @@
+<section class="night not-content" aria-label="Night-light simulator" data-lit="false">
+  <label for="brightness">Room brightness</label>
+  <input id="brightness" type="range" min="0" max="100" value="65" />
+  <div class="scale"><span>0 · Dark</span><span>Bright · 100</span></div>
+  <div class="steps" aria-hidden="true">
+    <div>
+      <svg viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="13" fill="currentColor" class="sun" />
+        <path d="M32 5v6m0 42v6M5 32h6m42 0h6M13 13l5 5m28 28 5 5M13 51l5-5m28-28 5-5"/>
+      </svg>
+      Sensor
+    </div>
+    <span>→</span>
+    <div>
+      <svg viewBox="0 0 64 64">
+        <path d="M21 6v52M32 6v52M43 6v52M6 21h52M6 32h52M6 43h52"/>
+        <rect x="13" y="13" width="38" height="38" rx="5" fill="#17483f"/>
+        <path d="M25 24v16m14-16v16M25 32h14"/>
+      </svg>
+      Controller
+    </div>
+    <span>→</span>
+    <div>
+      <svg viewBox="0 0 64 64">
+        <path class="bulb" d="M24 44C24 37 15 35 15 23a17 17 0 0 1 34 0c0 12-9 14-9 21Z"/>
+        <path d="M25 50h14m-11 6h8"/>
+      </svg>
+      Lamp
+    </div>
+  </div>
+  <output for="brightness" aria-live="polite">65 is above 40. Lamp off.</output>
+</section>
+<script>
+  const slider = document.querySelector<HTMLInputElement>('#brightness');
+  if (slider) {
+    const demo = slider.closest<HTMLElement>('.night')!;
+    const result = demo.querySelector('output')!;
+    function update(value: number) {
+      const lit = value < 40;
+      demo.dataset.lit = String(lit);
+      demo.style.setProperty('--sun', String(0.15 + value * 0.0085));
+      const relation = lit ? 'below' : value === 40 ? 'equal to' : 'above';
+      result.textContent = value + ' is ' + relation + ' 40. Lamp ' + (lit ? 'on.' : 'off.');
+    }
+    slider.addEventListener('input', () => update(slider.valueAsNumber));
+    update(slider.valueAsNumber);
+  }
+</script>
+<style>
+  .night { background:#103b35; color:#f4fff7; padding:clamp(14px,4vw,28px); border-radius:18px; margin:1.5rem 0; }
+  label { font-weight:700 }
+  input { display:block; width:100%; margin:4px 0; accent-color:#ffda86; height:36px; cursor:pointer }
+  .scale,.steps { display:flex; align-items:center; justify-content:space-between; font-size:.875rem; color:#b6e5d4 }
+  .steps { margin:1.25rem 0; text-align:center; font-weight:600; color:#eefcf6 }
+  .steps div { flex:1 }
+  .steps span { color:#90d8ba; font-size:1.3rem }
+  svg { display:block; width:clamp(42px,10vw,68px); margin:0 auto 6px; stroke:currentColor; fill:none; stroke-width:3; stroke-linecap:round }
+  .sun { opacity:var(--sun); color:#ffda86 }
+  [data-lit=true] .bulb { fill:#ffda86; stroke:#ffda86; filter:drop-shadow(0 0 6px #ffcf67) }
+  output { display:block; text-align:center; background:#092b26; padding:10px; border-radius:10px; font-weight:600 }
+  [data-lit=true] output { color:#ffda86 }
+</style>

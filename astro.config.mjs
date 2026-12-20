@@ -18,7 +18,10 @@ export default defineConfig({
         PageTitle: './src/components/HomeMasthead.astro',
       },
       sidebar: [
-        { label: 'Start here', slug: 'index' },
+        { label: 'Home', slug: 'index' },
+        { label: 'For beginners', items: [
+          { label: '1. What is an embedded system?', slug: 'beginners/embedded-systems' },
+        ] },
         { label: 'C & C++ fundamentals', items: [
           { label: 'Bit manipulation', slug: 'c-and-cpp/bit-manipulation' },
         ] },

@@ -1,0 +1,83 @@
+---
+title: What is an embedded system?
+description: Follow a night-light from sensor to software to light, then see how microcontrollers and microprocessors fit into everyday products.
+---
+
+import NightLight from '../../components/NightLight.astro';
+
+**Chapter 1 · For beginners**  
+You can follow along without writing code or buying a board.
+
+Imagine a night-light that switches on when you turn off the lights in your room. Nobody pressed a button on the night-light. So how did it know?
+
+An **embedded system** is a computer built into a product to do a particular job or set of jobs. In our night-light, that job is to measure how bright the room is and decide when to turn on the lamp.
+
+You’ve probably used several today. A washing machine controls the motor and water valves. Wireless earbuds process sound. A digital thermostat decides when to ask for heat. Each product has hardware you can touch and software that tells the hardware what to do.
+
+## Try it with a night-light
+
+Let’s give the room a brightness score from 0 (dark) to 100 (bright). Our rule is simple. **Turn the lamp on when the score is below 40.** What do you think happens at exactly 40?
+
+<NightLight />
+
+Here’s what happened when you moved the slider.
+
+1. **Input.** A light sensor measures the room’s brightness. The slider lets you pretend to be that sensor.
+2. **Decision.** A small computer reads the measurement and compares it with 40.
+3. **Output.** The computer sends an electrical signal that switches the lamp on or off.
+
+The computer repeats those steps while the night-light has power. The software we put on the device to do this is called **firmware**.
+
+<details>
+<summary>Could you build this without a computer?</summary>
+
+Yes. A simple electronic circuit can switch a lamp on in the dark. In our version, a computer runs the rule, so we could change the firmware to keep the lamp on for another minute or dim it gradually. Two products can look identical from the outside and work differently inside.
+
+</details>
+
+## What is a microcontroller?
+
+A **microcontroller**, often called an **MCU**, is a small computer on a single chip. A chip is a tiny electronic circuit, usually inside a protective package. Here’s what you’d typically find inside the chip we’d choose for our night-light.
+
+| Part | What it does in the night-light |
+| --- | --- |
+| CPU (central processing unit) | Follows instructions, including the comparison with 40. |
+| Flash memory | Keeps the firmware even when you unplug the lamp. |
+| RAM (working memory) | Temporarily holds values such as the latest brightness reading. |
+| Input and output hardware | Reads the sensor signal and sends the signal that controls the lamp. |
+
+The CPU is one part of the microcontroller. The microcontroller is one part of the embedded system. The complete system also includes the sensor, lamp, power supply and firmware.
+
+## What is a microprocessor?
+
+A **microprocessor** is a processor built on a chip. Its central job is to execute instructions. When engineers compare a microcontroller with a **microprocessor (MPU)**, they usually mean a processor designed to work with separate memory chips and often run more demanding software.
+
+Imagine turning the night-light into a smart display. Now it needs to stream video, draw menus and respond to touch while it adjusts the brightness. Video frames alone take up much more memory than a single light reading. A processor with access to a large amount of external RAM starts to make sense.
+
+| | Microcontroller (MCU) | Application microprocessor (MPU) |
+| --- | --- | --- |
+| Typical job | Read a sensor and control a lamp | Play video and draw a touch interface |
+| Memory | Often enough built into the chip | Usually uses external RAM |
+| Software | Often runs firmware directly or with a small operating system | Often runs an operating system such as Linux |
+
+An **operating system** helps programs share the processor, memory and hardware. The boundaries overlap. Some microcontrollers use external memory, and modern microprocessors can include lots of built-in hardware. Both can be used in embedded systems, even in the same product.
+
+## Can you spot the parts?
+
+Think of a washing machine that pauses the drum when you open the lid. What’s the input? What decision does the computer make? What’s the output?
+
+<details>
+<summary>Check your reasoning</summary>
+
+A switch reports whether the lid is open. The controller checks that signal and, if the lid is open, tells the motor control circuit to stop the drum. The switch is the input, the rule lives in firmware, and the stop signal is the output.
+
+</details>
+
+<details>
+<summary>Why did the night-light stay off at 40?</summary>
+
+Our rule says “below 40.” A reading of 40 is equal to 40, so the lamp stays off. A reading of 39 turns it on. Testing both values is a useful habit when you write firmware.
+
+</details>
+
+The night-light’s output has two states, off and on. We can represent those with a single **bit**, a value that can be 0 or 1. In the [next chapter](/c-and-cpp/bit-manipulation/), you’ll see how firmware changes one bit at a time.

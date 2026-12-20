@@ -23,6 +23,12 @@ const isHomepage = Astro.url.pathname === '/';
       <p>— Karan</p>
     </div>
   </details>
+  <div class="choice"><h2>Where would you like to start?</h2><a href="#mind-map">Full roadmap ↓</a></div>
+  <nav aria-label="Starting points">
+    <a href="/beginners/embedded-systems/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 21V11M12 16C5 16 3 12 3 7c6 0 9 3 9 9ZM12 12c0-6 3-9 9-9 0 6-3 9-9 9Z"/></svg><strong>Chapter 1 · Start here</strong>What is an embedded system? →</a>
+    <a href="/c-and-cpp/memory-addressing/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l3 2"/></svg><strong>Need a refresher?</strong>Explore memory alignment →</a>
+    <a href="/c-and-cpp/bit-manipulation/#practice"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></svg><strong>Interview coming up?</strong>Try a C practice question →</a>
+  </nav>
   <section class="bench" aria-labelledby="flip-title">
     <div>
       <span class="label">Try it here</span>
@@ -48,12 +54,6 @@ const isHomepage = Astro.url.pathname === '/';
       <code>uint8_t value = 0x2A;</code>
     </div>
   </section>
-  <div class="choice"><h2>Where would you like to start?</h2><a href="#mind-map">Full roadmap ↓</a></div>
-  <nav aria-label="Starting points">
-    <a href="/c-and-cpp/bit-manipulation/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 21V11M12 16C5 16 3 12 3 7c6 0 9 3 9 9ZM12 12c0-6 3-9 9-9 0 6-3 9-9 9Z"/></svg><strong>New to embedded?</strong>Start with bitwise operations →</a>
-    <a href="/c-and-cpp/memory-addressing/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l3 2"/></svg><strong>Need a refresher?</strong>Explore memory alignment →</a>
-    <a href="/c-and-cpp/bit-manipulation/#practice"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></svg><strong>Interview coming up?</strong>Try a C practice question →</a>
-  </nav>
 </div>
 ) : <DefaultPageTitle />}
 

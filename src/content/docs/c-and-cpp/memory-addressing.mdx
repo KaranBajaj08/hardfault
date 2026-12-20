@@ -3,6 +3,7 @@ title: Memory addressing and alignment
 description: Watch a microcontroller read one byte from RAM. Then explore what changes when it reads several bytes together.
 ---
 
+import AhbMap from '../../../components/AhbMap.astro';
 import BusLanes from '../../../components/BusLanes.astro';
 import MemoryRead from '../../../components/MemoryRead.astro';
 import MemoryAddressing from '../../../components/MemoryAddressing.astro';
@@ -13,11 +14,46 @@ Think of memory as a row of numbered boxes. Each box holds one **byte** of data.
 
 **Memory addressing** means using an address to tell the processor where to read or write data.
 
+## What is AHB?
+
+**AHB stands for Advanced High-performance Bus.** It is a communication protocol developed by Arm to connect components inside a microcontroller.
+
+Think of it as a set of rules governing how the CPU communicates with memory and peripherals. A **bus** is a set of connections that carry signals. The **protocol** tells the components how to use those signals.
+
+<AhbMap />
+
+AHB defines several signals.
+
+| Signal | Purpose |
+| --- | --- |
+| `HADDR` | Which address to access |
+| `HRDATA` | Data being read |
+| `HWDATA` | Data being written |
+| `HWRITE` | Read or write operation |
+| `HSIZE` | Number of bytes to transfer |
+| `HREADY` | Whether the transfer can complete |
+
+### Why do we need an AHB bus matrix?
+
+Imagine the CPU wants to read SRAM while a DMA controller also wants to write to the same SRAM. **DMA** stands for direct memory access. It lets hardware move data without the CPU copying each byte itself.
+
+Who gets access first?
+
+The bus matrix manages these competing requests through **arbitration**. If both requests need the same memory port, the matrix lets one go first while the other waits. When they use different destinations, both transfers may proceed at the same time.
+
+AHB belongs to a larger family of Arm communication protocols called **AMBA**.
+
+- **AHB** — High-performance memory and peripheral communication.
+- **APB** — Simpler, lower-power peripheral communication. The APB bridge in the diagram translates requests for peripherals such as UART and I²C controllers.
+- **AXI** — Higher-performance communication supporting multiple outstanding transactions. A device can start another request before the first one finishes.
+
+These are internal chip communication protocols, similar in concept to how SPI and I²C define communication between devices.
+
 ## How the CPU reads RAM
 
 Imagine a battery monitor that saved **87%** in memory. To display the battery level, the CPU needs to read that number back.
 
-Here’s the path inside an STM32F411 microcontroller. Its working memory is called **SRAM**. A **bus** is a set of connections that carry signals. Follow the green address arrow down to memory, then the orange data arrow back up to the CPU.
+Here’s the path inside an STM32F411 microcontroller. Its working memory is called **SRAM**. Follow the green address arrow down to memory, then the orange data arrow back up to the CPU.
 
 <MemoryRead />
 

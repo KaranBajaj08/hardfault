@@ -1,0 +1,28 @@
+<figure class="ahb not-content" aria-label="Simplified AHB request paths inside a microcontroller">
+  <div class="source"><strong>Cortex-M4 CPU</strong><strong>DMA controller</strong></div>
+  <div class="matrix">AHB bus matrix</div>
+  <div class="targets">
+    <b>SRAM</b><b>Flash memory</b><b>GPIO</b><b>APB bridge</b>
+  </div>
+  <div class="devices"><span>UART</span><span>I²C</span></div>
+  <figcaption>Follow a request from the CPU or DMA controller down through the bus matrix. Read data travels back up to whoever asked for it.</figcaption>
+</figure>
+<style>
+  .ahb {margin:1.2rem 0;text-align:center;padding:clamp(10px,3vw,22px);background:#f2f7f0;color:#153e35;border:1px solid #b8cebf;border-radius:16px;line-height:1.35;container-type:inline-size}
+  .source,.targets,.devices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .targets {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .source strong,.targets b,.devices span {display:grid;align-items:center;padding:10px 2px;position:relative;border-radius:8px;font-size:clamp(12px,3.4cqw,15px)}
+  .source strong {background:#d6ebde}
+  .matrix {margin:24px 0;background:#154c40;color:white;padding:12px 0;border-radius:8px;font-weight:700}
+  .targets b {background:white;border:1px solid #a7c3b7}
+  .targets b:last-child,.devices span {background:#e9e5f9;color:#423568;border:1px solid #c5bbdf}
+  .devices {width:50%;margin:24px 0 0 auto}
+  .devices span {font-weight:600}
+  .source strong::after,.targets b::before,.targets b:last-child::after,.devices span::before {content:'';position:absolute;left:50%;width:12px;height:25px;top:100%;transform:translateX(-50%);background:#32745f;clip-path:polygon(41% 0,59% 0,59% 70%,100% 70%,50% 100%,0 70%,41% 70%)}
+  .targets b::before {top:-25px}
+  .targets b:last-child::after {height:12px;width:2px;clip-path:none;background:#665397}
+  .devices span::before {height:13px;top:-13px;background:#665397}
+  .devices {position:relative}
+  .devices::before {content:'';position:absolute;left:calc(25% - 1.5px);right:calc(25% - 1.5px);height:2px;top:-13px;background:#665397}
+  .ahb figcaption {font-size:14px;color:#36574d;margin-top:14px}
+</style>

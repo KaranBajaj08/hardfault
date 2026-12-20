@@ -1,37 +1,63 @@
 ---
-const base = 0x20000000;
+interface Props { view: 'compare' | 'lab' | 'padding' }
+const { view } = Astro.props;
+const base = 0x1000;
 const cells = Array.from({ length: 16 }, (_, i) => i);
+const offsetLabel = (i: number) => '+' + i.toString(16).toUpperCase().padStart(2, '0');
 ---
-<section class="address-lab not-content" aria-labelledby="byte-grid">
+{view === 'compare' && (
+  <figure class="address-lab not-content">
+    <div class="groups"><span>Group A</span><span>Group B</span></div>
+    {[0,1].map(start => (
+      <div class="example">
+        <strong>{start ? '0x1001 · Misaligned' : '0x1000 · Aligned'}</strong>
+        <div class="groups" aria-hidden="true">
+          {[0,4].map(first => (
+            <div class="word">
+              {cells.slice(first,first+4).map(i => <span class:list={{used:i >= start && i < start+4}}>{offsetLabel(i)}</span>)}
+            </div>
+          ))}
+        </div>
+        <p>{start ? 'Two groups. Take +01, +02 and +03 from A, then +04 from B.' : 'One group. All four bytes, +00 through +03, are in A.'}</p>
+      </div>
+    ))}
+    <figcaption>Shaded boxes show the four requested bytes. The gap marks a 4-byte boundary.</figcaption>
+  </figure>
+)}
+{view === 'lab' && (
+<section class="address-lab not-content" data-lab aria-labelledby="byte-grid">
   <header>
-    <p class="eyebrow">MEMORY ADDRESSING</p>
-    <h2 id="byte-grid">Byte addresses</h2>
-    <p>Each box represents one byte. Choose a size and a starting address to highlight the bytes that value would occupy.</p>
+    <p class="eyebrow">INTERACTIVE MEMORY</p>
+    <h2 id="byte-grid">Where does the value fit?</h2>
+    <p>Pick a size, then tap a byte to choose the start. Each row is one 4-byte group. The dark box is the first byte.</p>
   </header>
   <fieldset class="widths">
     <legend>Value size</legend>
     {[1, 2, 4, 8].map(n => <label><input type="radio" name="byte-width" value={n} checked={n === 4} /> {n} {n === 1 ? 'byte' : 'bytes'}</label>)}
   </fieldset>
-  <p class="base">The first byte is at <code>0x20000000</code>. The boxes show hexadecimal offsets from that address.</p>
+  <p class="base">Offsets from 0x1000 in hexadecimal. For example, +0A means 10 bytes after 0x1000.</p>
   <div class="bytes" role="group" aria-label="Byte addresses">
     {cells.map(i => (
-      <button type="button" data-byte={i} data-covered={i < 4} aria-pressed={i === 0} aria-label={'Byte at 0x' + (base + i).toString(16).toUpperCase()}>
-        +{i.toString(16).toUpperCase().padStart(2, '0')}
+      <button type="button" data-byte={i} data-covered={String(i < 4)} aria-pressed={String(i === 0)} aria-label={offsetLabel(i) + ' at 0x' + (base + i).toString(16).toUpperCase()}>
+        {offsetLabel(i)}
       </button>
     ))}
+    {Array.from({length:8},(_,i) => <span hidden data-extra>{offsetLabel(i+16)}</span>)}
   </div>
-  <div class="answer" aria-live="polite">
-    <strong data-summary>0x20000000 · Aligned</strong>
-    <p data-rule>0x20000000 % 4 = 0. The first byte is on a 4-byte boundary.</p>
-    <p data-range>4 bytes: 0x20000000 through 0x20000003.</p>
+  <div class="answer" aria-live="polite" aria-atomic="true">
+    <strong data-summary>0x1000 · Aligned</strong>
+    <p data-range>4 bytes from 0x1000 through 0x1003.</p>
+    <p data-rule>0x1000 % 4 = 0. The first byte is on a 4-byte boundary.</p>
+    <p data-groups>1 group touched.</p>
   </div>
-  <p class="footnote">In this example, the required alignment is the same as the selected size. A C type’s alignment depends on the target and can differ from its size.</p>
+  <p class="footnote">This exercise uses alignment equal to the selected size. Your target may use a different rule.</p>
 </section>
-
+)}
+{view === 'padding' && (
 <section class="address-lab not-content" aria-labelledby="padding-title">
   <p class="eyebrow">C STRUCTS</p>
-  <h2 id="padding-title">Struct padding</h2>
-  <p>The tag starts at offset 0. The value needs 4-byte alignment, so offsets 1 through 3 are padding and the value starts at offset 4.</p>
+  <h2 id="padding-title">5 bytes of data, 8 bytes of space</h2>
+  <p>The compiler inserts three unused bytes called padding. The measurement starts at offset 4.</p>
   <pre><code>struct Sample {'{'}
     uint8_t  tag;
     uint32_t value;
@@ -42,15 +68,18 @@ const cells = Array.from({ length: 16 }, (_, i) => i);
   <p class="footnote">This example assumes 1-byte alignment for the tag and 4-byte alignment for the value, giving an 8-byte struct. Use <code>offsetof</code> and <code>sizeof</code> to check your build.</p>
 </section>
 
+)}
 <script>
-  const root = document.querySelector<HTMLElement>('.address-lab');
+  const root = document.querySelector<HTMLElement>('[data-lab]');
   if (root) {
-    const base = 0x20000000;
+    const base = 0x1000;
     const cells = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-byte]'));
     const summary = root.querySelector<HTMLElement>('[data-summary]')!;
     const rule = root.querySelector<HTMLElement>('[data-rule]')!;
     const range = root.querySelector<HTMLElement>('[data-range]')!;
     const hex = (n: number) => '0x' + n.toString(16).toUpperCase();
+    const groups = root.querySelector<HTMLElement>('[data-groups]')!;
+    const extra = root.querySelectorAll<HTMLElement>('[data-extra]');
     let offset = 0;
     let size = 4;
     function render() {
@@ -68,7 +97,15 @@ const cells = Array.from({ length: 16 }, (_, i) => i);
         ? 'The first byte is on a ' + size + '-byte boundary.'
         : 'The next aligned address is ' + hex(start + size - remainder) + '.');
       const label = size === 1 ? '1 byte: ' + hex(start) : size + ' bytes: ' + hex(start) + ' through ' + hex(end);
-      range.textContent = label + (offset + size > cells.length ? ' (extends past the drawing).' : '.');
+      range.textContent = label + '.';
+      const count = Math.floor(end / 4) - Math.floor(start / 4) + 1;
+      groups.textContent = count + (count === 1 ? ' group' : ' groups') + ' touched.' +
+        (count === 1 && !aligned ? ' It fits in one row but misses the required boundary.' : '');
+      extra.forEach((item, i) => {
+        const remaining = offset + size - cells.length;
+        item.hidden = i >= Math.ceil(remaining / 4) * 4;
+        item.dataset.covered = String(i < remaining);
+      });
     }
     cells.forEach((cell, i) => cell.addEventListener('click', () => { offset = i; render(); }));
     root.querySelectorAll<HTMLInputElement>('input[name="byte-width"]').forEach(radio =>
@@ -89,7 +126,7 @@ const cells = Array.from({ length: 16 }, (_, i) => i);
   .widths label { min-height:40px; display:inline-flex; align-items:center; gap:5px; }
   .widths input { accent-color:#215a42; }
   .address-lab .base { font-size:12px; }
-  .bytes { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:5px; margin-block:8px 12px; }
+  .bytes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; margin-block:8px 12px; }
   .bytes button { min-height:44px; font:700 13px ui-monospace,monospace; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:7px; cursor:pointer; }
   .bytes button[data-covered="true"] { background:#d8ead6; }
   .bytes button[aria-pressed="true"] { color:#fff; background:#22543e; border-color:#22543e; }
@@ -100,9 +137,22 @@ const cells = Array.from({ length: 16 }, (_, i) => i);
   .address-lab .footnote { margin-top:10px; font-size:12px; }
   pre { overflow:auto; padding:9px; margin:10px 0; background:#203c30; color:#fff8e9; border-radius:8px; font-size:13px; }
   pre code { color:inherit; background:transparent; }
-  .padding { display:grid; grid-template-columns:2fr 3fr 4fr; gap:4px; text-align:center; }
+  .padding { display:grid; grid-template-columns:1fr 3fr 4fr; gap:4px; text-align:center; }
   .padding span { display:grid; padding:7px 2px; background:#dcedd9; border-radius:6px; font-weight:650; font-size:13px; }
   .padding span:nth-child(2) { background:repeating-linear-gradient(135deg,#eee8db 0 6px,#faf6eb 6px 12px); }
   .padding small { font:12px ui-monospace,monospace; }
-  @media(max-width:37rem) { .bytes { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  .address-lab h2,.address-lab code:not(pre code) {color:var(--ink);background:transparent}
+  .address-lab .groups,.word {display:grid;gap:clamp(8px,2vw,18px);grid-template-columns:repeat(2,minmax(0,1fr));text-align:center}
+  .groups>span {font-weight:700;border-bottom:2px solid #719987;padding:4px}
+  .word {grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+  .word span,.bytes span {background:white;border:1px solid var(--line);border-radius:5px;padding:12px 0;text-align:center;font:700 clamp(10px,2.5vw,14px) monospace}
+  .example {margin:16px 0}
+  .example .groups {margin:6px 0}
+  .word span.used {background:#205448;color:white;border-color:#205448}
+  .example + .example .word:last-child span.used {background:#f5ce7e;color:#392908;border-color:#956421}
+  .address-lab figcaption {font-size:13px;color:var(--quiet)}
+  .bytes span[data-covered=true] {background:#d8ead6}
+  .bytes button {padding:0}
+  .answer p {overflow-wrap:anywhere}
+  .address-lab pre {white-space:pre}
 </style>

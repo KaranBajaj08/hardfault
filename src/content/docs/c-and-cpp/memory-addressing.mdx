@@ -1,16 +1,101 @@
 ---
 title: Memory addressing and alignment
-description: Byte addresses, C pointer arithmetic, alignment, and struct padding.
+description: Why every byte can have an address even when a four-byte read needs an aligned start. Explore memory boundaries, struct padding and C buffers.
 ---
 
 import MemoryAddressing from '../../../components/MemoryAddressing.astro';
 
-<MemoryAddressing />
+**If I can read a byte at address 0x1001, why can’t I always read a four-byte number starting there?**
+
+Both requests start at the same address. The difference is how much data you ask the processor to read in one operation. Let’s look at what changes when you ask for four bytes instead of one.
+
+## Every byte has an address
+
+In **byte-addressable memory**, each byte has its own number, called an address. On the machine we’ll use here, one byte holds eight bits. Adding 1 to a byte address moves you forward by one byte.
+
+Imagine these four bytes in ordinary RAM. The top row tells you *where* to look. The bottom row tells you *what’s stored there*.
+
+| Address | 0x1000 | **0x1001** | 0x1002 | 0x1003 |
+| --- | --- | --- | --- | --- |
+| Stored byte | 12 | **87** | 34 | 56 |
+
+A one-byte read at `0x1001` returns **87**. The processor can select that byte even if the memory hardware moves several bytes together internally. The `0x` prefix just means the address is written in hexadecimal.
+
+Now ask for **four consecutive bytes** starting at `0x1001`. You need `0x1001`, `0x1002`, `0x1003` and **`0x1004`**. That last byte is outside the group shown above.
+
+## Why the starting address matters
+
+Picture a simple memory interface that returns **one aligned group of four bytes** per transfer. Its first group here starts at `0x1000`, the next at `0x1004`. Each box below is one byte. The numbers are offsets from `0x1000`.
+
+<MemoryAddressing view="compare" />
+
+In the second row, the processor needs the last three bytes of one group and the first byte of the next. Hardware that supports this read can fetch both groups, select the requested bytes and combine them. That extra work can cost time. Other processors or instructions may raise a **fault**, which interrupts normal execution.
+
+**Alignment** is a rule about where a value may start. For 4-byte alignment, the starting address must be a multiple of 4. A one-byte value only needs 1-byte alignment, so every byte address works.
+
+The groups above are a teaching model. Real processors differ by instruction, memory type and configuration. Crossing a line in the drawing doesn’t predict an exact number of CPU cycles.
+
+## Try moving the starting address
+
+<MemoryAddressing view="lab" />
+
+Try these three moves with the same starting address.
+
+1. Select **+01** with **4 bytes**. The highlighted bytes cross into the next row.
+2. Keep **+01**, then choose **1 byte**. The address is unchanged and the read is now aligned.
+3. Choose **2 bytes**. Both bytes fit in one row, yet the start is **misaligned** for a 2-byte value. A 2-byte boundary falls at every even address.
+
+That last case is important. Counting the groups touched helps explain hardware costs. To decide whether an address meets an alignment requirement, divide it by the required alignment and check that the remainder is zero. In C, `%` gives the remainder.
+
+## Why C leaves gaps in a struct
+
+Suppose a sensor reading has a one-byte tag followed by a four-byte measurement. If the struct starts at `0x1000`, placing the measurement right after the tag would put it at `0x1001`. How can the compiler give it a properly aligned address?
+
+<MemoryAddressing view="padding" />
+
+Those three spare bytes let the CPU access the measurement at an address the compiler can rely on. On this target, an array of these structs places the next tag at `0x1008` and its measurement at `0x100C`. Both measurements are aligned.
+
+**Size and alignment answer different questions.** In C11, `sizeof(T)` tells you how many bytes a type occupies. `_Alignof(T)` tells you the alignment it needs on your target. An eight-byte type can, for example, require only four-byte alignment.
 
 ## Pointer arithmetic
 
-Addresses count bytes, but C pointer arithmetic counts elements. With a `uint32_t a[4]` at `0x20000000`, `&a[1]` is four bytes later, at `0x20000004`, not at `0x20000001`.
+A byte address increases by one for each byte. A C pointer advances by the size of the element it points to. For a `uint32_t a[4]` starting at `0x1000`, the compiler already knows each element occupies four bytes on this machine.
 
-A type's alignment is a separate property from its size. Use `_Alignof(T)` and `sizeof(T)` to check both for your target. A CPU may support some unaligned loads, but that does not make a misaligned typed pointer valid to dereference in C.
+| Expression | Address | Meaning |
+| --- | --- | --- |
+| `&a[0]` | `0x1000` | First element |
+| `&a[1]` | `0x1004` | Next element |
+| `&a[2]` | `0x1008` | Third element |
 
-[See where code, globals, stack, and heap live →](/c-and-cpp/compiler-playground/#memory)
+## What if the bytes arrive over UART?
+
+Imagine a device sends a five-byte packet over a serial connection. Byte 0 is the tag. Bytes 1 through 4 hold the measurement. There are **no padding bytes on the wire**.
+
+If the packet starts at `0x1000`, its measurement starts at `0x1001`. Casting that address to a `uint32_t *` won’t move the bytes. C requires the pointer to be correctly aligned, even on a CPU that can handle some unaligned reads.
+
+For a complete packet in ordinary RAM, copy the bytes into a properly aligned local variable. This example assumes the sender and receiver store the bytes in the same order.
+
+```c
+#include <stdint.h>
+#include <string.h>
+
+uint32_t read_value(const uint8_t packet[5])
+{
+    uint32_t value;
+    memcpy(&value, &packet[1], sizeof value);
+    return value;
+}
+```
+
+The compiler can choose instructions that work for the source address. If the sender uses a different byte order, convert that separately. Alignment tells you **where** a value starts. Byte order tells you **which byte** represents the most significant part.
+
+<details>
+<summary>Quick check — Is 0x1002 aligned?</summary>
+
+For a one-byte or two-byte requirement, yes. For a four-byte requirement, no. The next four-byte boundary is 0x1004. Always ask “aligned for what?”
+
+</details>
+
+[Explore where code, globals, the stack and the heap live →](/c-and-cpp/compiler-playground/#memory)
+
+For more detail, see [Unaligned memory accesses in the Linux kernel documentation](https://docs.kernel.org/core-api/unaligned-memory-access.html).

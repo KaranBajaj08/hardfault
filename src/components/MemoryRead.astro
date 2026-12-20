@@ -1,0 +1,78 @@
+---
+const bytes = [12, 87, 34, 56, 19];
+---
+<figure class="read-demo not-content" aria-label="A processor reading one byte of RAM">
+  <div class="chip">
+    <strong>Inside a microcontroller (MCU)</strong>
+    <div class="blocks">
+      <div class="cpu"><b>CPU</b>Processor</div>
+      <div class="signals" aria-hidden="true">
+        <div>1. Read address<b data-address>0x1001</b><i></i></div>
+        <div>2. Return value<b data-value>87</b><i></i></div>
+      </div>
+      <div class="ram">
+        <strong>RAM</strong>
+        <div class="labels"><span>Address</span><span>Value</span></div>
+        {bytes.map((value, index) => (
+          <button type="button" data-location={'0x100' + index} data-number={value} aria-pressed={index === 1 ? 'true' : 'false'}>
+            <span>0x100{index}</span><b>{value}</b>
+          </button>
+        ))}
+      </div>
+    </div>
+  </div>
+  <figcaption>
+    <output aria-live="polite">The CPU reads 87 from address 0x1001.</output>
+    Select another row in RAM to read a different byte.
+  </figcaption>
+</figure>
+<script>
+  const diagram = document.querySelector('.read-demo');
+  if (diagram) {
+    const rows = diagram.querySelectorAll<HTMLButtonElement>('button[data-location]');
+    const address = diagram.querySelector('[data-address]')!;
+    const value = diagram.querySelector('[data-value]')!;
+    const caption = diagram.querySelector('output')!;
+    for (const row of rows) {
+      row.addEventListener('click', () => {
+        for (const other of rows) other.setAttribute('aria-pressed', String(other === row));
+        address.textContent = row.dataset.location!;
+        value.textContent = row.dataset.number!;
+        caption.textContent = 'The CPU reads ' + value.textContent + ' from address ' + address.textContent + '.';
+      });
+    }
+  }
+</script>
+<style>
+  .read-demo {margin:1.2rem 0;container-type:inline-size;text-align:center}
+  .chip {background:#f2f7ef;border:1px solid #b5ccbd;border-radius:18px;color:#173d35;padding:18px;font-size:16px}
+  .blocks {display:grid;grid-template-columns:1fr 1.25fr 1.6fr;align-items:center;margin-top:16px}
+  .cpu {background:#16493f;color:#fafaf0;padding:32px 4px;border-radius:12px;font-size:14px}
+  .cpu b {display:block;font:700 26px monospace}
+  .signals {display:grid;gap:24px;font-size:13px;line-height:1.4}
+  .signals b {display:block;font:700 17px monospace;margin:4px 0 9px}
+  .signals i {display:block;background:currentColor;height:2px;position:relative}
+  .signals i::after {content:'';position:absolute;right:0;top:-5px;border:6px solid transparent;border-left:10px solid currentColor;border-right:0}
+  .signals div:last-child {color:#88410c}
+  .signals div:last-child i {transform:rotate(180deg)}
+  .ram {border:1px solid #9cb8ac;border-radius:12px;background:white;padding:9px}
+  .labels,button {display:grid;grid-template-columns:3fr 2fr;align-items:center}
+  .labels {font-size:13px;margin:4px 0}
+  button {position:relative;width:100%;background:#eef4f2;border:1px solid transparent;color:#153e35;border-radius:6px;min-height:40px;font:600 15px monospace;margin:3px 0;padding:0;cursor:pointer}
+  button:hover,button:focus-visible {outline:2px solid #166951;outline-offset:1px}
+  button[aria-pressed=true] {background:#ffe3a1;border-color:#a36012;color:#542b00}
+  button[aria-pressed=true]::before {content:'▸';position:absolute;left:2px}
+  figcaption {font-size:14px;color:var(--sl-color-gray-2);margin-top:10px}
+  output {display:block;font-size:16px;font-weight:650;color:var(--sl-color-white)}
+  @container(max-width:530px) {
+    .chip {padding:12px 8px}
+    .blocks {grid-template-columns:1fr;max-width:310px;margin:12px auto 0}
+    .cpu {padding:9px}
+    .cpu b {display:inline;margin-right:8px;font-size:18px}
+    .signals {grid-template-columns:1fr 1fr;gap:0}
+    .signals div {position:relative;padding:14px 0 14px 12px}
+    .signals b {margin-bottom:0}
+    .signals i {position:absolute;left:6%;height:100%;width:2px;top:0}
+    .signals i::after {right:-5px;top:auto;bottom:0;border:6px solid transparent;border-top:10px solid currentColor;border-bottom:0}
+  }
+</style>

@@ -1,27 +1,37 @@
 ---
 title: Memory addressing and alignment
-description: Why every byte can have an address even when a four-byte read needs an aligned start. Explore memory boundaries, struct padding and C buffers.
+description: Watch a microcontroller read one byte from RAM. Then explore what changes when it reads several bytes together.
 ---
 
+import MemoryRead from '../../../components/MemoryRead.astro';
 import MemoryAddressing from '../../../components/MemoryAddressing.astro';
 
-**If I can read a byte at address 0x1001, why can’t I always read a four-byte number starting there?**
+## What is a memory address?
 
-Both requests start at the same address. The difference is how much data you ask the processor to read in one operation. Let’s look at what changes when you ask for four bytes instead of one.
+Think of memory as a row of numbered boxes. Each box holds one **byte** of data. The number on the box is its **address**. What’s inside is its **value**.
 
-## Every byte has an address
+**Memory addressing** means using an address to tell the processor where to read or write data.
 
-In **byte-addressable memory**, each byte has its own number, called an address. On the machine we’ll use here, one byte holds eight bits. Adding 1 to a byte address moves you forward by one byte.
+Imagine a microcontroller (MCU) that has saved a battery reading of **87%** in its working memory (RAM). To show the battery level on a screen, the processor (CPU) needs to read that number back. In the diagram, the battery reading is in the box labeled `0x1001`.
 
-Imagine these four bytes in ordinary RAM. The top row tells you *where* to look. The bottom row tells you *what’s stored there*.
+<MemoryRead />
 
-| Address | 0x1000 | **0x1001** | 0x1002 | 0x1003 |
-| --- | --- | --- | --- | --- |
-| Stored byte | 12 | **87** | 34 | 56 |
+The address tells the CPU **where to look**. The value tells it **what’s there**. If the battery drops to 86%, the program can write 86 into the same box. Its address stays the same.
 
-A one-byte read at `0x1001` returns **87**. The processor can select that byte even if the memory hardware moves several bytes together internally. The `0x` prefix just means the address is written in hexadecimal.
+## How far apart are two addresses?
 
-Now ask for **four consecutive bytes** starting at `0x1001`. You need `0x1001`, `0x1002`, `0x1003` and **`0x1004`**. That last byte is outside the group shown above.
+In **byte-addressable memory**, each byte has its own address. Moving from `0x1001` to `0x1002` moves forward by one byte. The `0x` prefix means the address is written in hexadecimal, a way of writing numbers using the digits 0 through 9 and the letters A through F.
+
+In our example, one byte holds eight bits. That gives us 256 possible values, enough for a battery percentage from 0 to 100.
+
+## Reading more than one byte
+
+Suppose we want to store a larger number, like a step count of 50,000. Let’s give it four bytes. The CPU now needs two pieces of information.
+
+- **Where to start** — the address of the first byte.
+- **How much to read** — four consecutive bytes.
+
+Starting at `0x1000` gives us bytes `0x1000` through `0x1003`. Moving the start by just one byte changes which group of bytes the hardware needs to fetch.
 
 ## Why the starting address matters
 

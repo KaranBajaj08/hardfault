@@ -13,15 +13,34 @@ Think of memory as a row of numbered boxes. Each box holds one **byte** of data.
 
 **Memory addressing** means using an address to tell the processor where to read or write data.
 
-Imagine a microcontroller (MCU) that has saved a battery reading of **87%** in its working memory (RAM). To show the battery level on a screen, the processor (CPU) needs to read that number back. In the diagram, the battery reading is in the box labeled `0x1001`.
+## How the CPU reads RAM
+
+Imagine a battery monitor that saved **87%** in memory. To display the battery level, the CPU needs to read that number back.
+
+Here’s the path inside an STM32F411 microcontroller. Its working memory is called **SRAM**. A **bus** is a set of connections that carry signals. Follow the green address arrow down to memory, then the orange data arrow back up to the CPU.
 
 <MemoryRead />
+
+1. **Address bus.** The CPU puts `0x20000001` on the address lines. That selects the second box.
+2. **Control signals.** At the same time, the CPU asks to read one byte. The bus matrix routes the request to SRAM.
+3. **Read data bus.** SRAM returns **87** in one eight-bit part of the data bus, called a **lane**. The CPU uses that lane and ignores the other three.
+
+<details>
+<summary>What do HADDR, HSIZE, HWRITE and HRDATA mean?</summary>
+
+These are Arm’s AHB-Lite signal names. **HADDR** carries the address. **HWRITE** is 0 for a read. **HSIZE** uses the three-bit code 000 for a byte, 001 for two bytes and 010 for four bytes. **HRDATA** carries read data back. In this little-endian example, the byte at offset 1 travels on bits 15 through 8 of HRDATA.
+
+This is a simplified block diagram of a read. A write uses separate **HWDATA** lines going from the CPU toward memory. The clock, transfer timing, ready and response signals and other devices are omitted.
+
+See [Arm’s AHB-Lite diagrams, figures 1-2 and 1-3](https://documentation-service.arm.com/static/5f91607cf86e16515cdc3b4b#page=15) and [ST’s STM32F411 system architecture, RM0383 section 2.1](https://www.st.com/resource/en/reference_manual/dm00119316.pdf#page=36).
+
+</details>
 
 The address tells the CPU **where to look**. The value tells it **what’s there**. If the battery drops to 86%, the program can write 86 into the same box. Its address stays the same.
 
 ## How far apart are two addresses?
 
-In **byte-addressable memory**, each byte has its own address. Moving from `0x1001` to `0x1002` moves forward by one byte. The `0x` prefix means the address is written in hexadecimal, a way of writing numbers using the digits 0 through 9 and the letters A through F.
+In **byte-addressable memory**, each byte has its own address. Moving from `0x20000001` to `0x20000002` moves forward by one byte. The `0x` prefix means the address is written in hexadecimal, a way of writing numbers using the digits 0 through 9 and the letters A through F.
 
 In our example, one byte holds eight bits. That gives us 256 possible values, enough for a battery percentage from 0 to 100.
 
@@ -29,17 +48,11 @@ In our example, one byte holds eight bits. That gives us 256 possible values, en
 
 Go back to the battery example. The CPU only wants the **one byte** holding 87. Can a 32-bit processor read just that byte? **Yes.** Let’s see how an Arm Cortex-M4 does it.
 
-A **bus** is a set of connections that carries information between the CPU and other parts of the chip. Three signals matter for our read.
-
-- **Address** — Which location? The CPU sends the address of the battery reading.
-- **Transfer size** — How much data? The CPU requests one byte.
-- **Read data** — What comes back? The CPU takes the value 87 from the selected part of the data bus.
-
 The Cortex-M4 has a 32-bit System data bus. Divide those 32 bits into four groups of eight. Each group can carry one byte and is called a **byte lane**. A transfer can use one, two or all four lanes.
 
 ## Watch the data bus
 
-Let’s put the same example in Cortex-M4 RAM starting at `0x20000000`. We’ll use short offsets, so **+01** means `0x20000001`. Each column below is one lane. Try changing the size of the read.
+We’ll keep the same four bytes starting at `0x20000000`. We’ll use short offsets, so **+01** means `0x20000001`. Each column below is one lane. Try changing the size of the read.
 
 <BusLanes />
 
@@ -93,7 +106,7 @@ Yes. Cortex-M4 can trap unaligned reads when the `UNALIGN_TRP` setting is enable
 
 ## Try moving the starting address
 
-This grid uses the shorter addresses from our first diagram. Each row still holds four bytes. The grid counts rows touched, not bus transfers. The 8-byte option shows a layout with 8-byte alignment.
+This grid starts at the same SRAM address as the first diagram. Each row still holds four bytes. The grid counts rows touched, not bus transfers. The 8-byte option shows a layout with 8-byte alignment.
 
 <MemoryAddressing view="lab" />
 
@@ -107,29 +120,29 @@ That last case is important. Counting the groups touched helps explain hardware 
 
 ## Why C leaves gaps in a struct
 
-Suppose a sensor reading has a one-byte tag followed by a four-byte measurement. If the struct starts at `0x1000`, placing the measurement right after the tag would put it at `0x1001`. How can the compiler give it a properly aligned address?
+Suppose a sensor reading has a one-byte tag followed by a four-byte measurement. If the struct starts at `0x20000000`, placing the measurement right after the tag would put it at `0x20000001`. How can the compiler give it a properly aligned address?
 
 <MemoryAddressing view="padding" />
 
-Those three spare bytes let the CPU access the measurement at an address the compiler can rely on. On this target, an array of these structs places the next tag at `0x1008` and its measurement at `0x100C`. Both measurements are aligned.
+Those three spare bytes let the CPU access the measurement at an address the compiler can rely on. On this target, an array of these structs places the next tag at `0x20000008` and its measurement at `0x2000000C`. Both measurements are aligned.
 
 **Size and alignment answer different questions.** In C11, `sizeof(T)` tells you how many bytes a type occupies. `_Alignof(T)` tells you the alignment it needs on your target. An eight-byte type can, for example, require only four-byte alignment.
 
 ## Pointer arithmetic
 
-A byte address increases by one for each byte. A C pointer advances by the size of the element it points to. For a `uint32_t a[4]` starting at `0x1000`, the compiler already knows each element occupies four bytes on this machine.
+A byte address increases by one for each byte. A C pointer advances by the size of the element it points to. For a `uint32_t a[4]` starting at `0x20000000`, the compiler already knows each element occupies four bytes on this machine.
 
 | Expression | Address | Meaning |
 | --- | --- | --- |
-| `&a[0]` | `0x1000` | First element |
-| `&a[1]` | `0x1004` | Next element |
-| `&a[2]` | `0x1008` | Third element |
+| `&a[0]` | `0x20000000` | First element |
+| `&a[1]` | `0x20000004` | Next element |
+| `&a[2]` | `0x20000008` | Third element |
 
 ## What if the bytes arrive over UART?
 
 Imagine a device sends a five-byte packet over a serial connection. Byte 0 is the tag. Bytes 1 through 4 hold the measurement. There are **no padding bytes on the wire**.
 
-If the packet starts at `0x1000`, its measurement starts at `0x1001`. Casting that address to a `uint32_t *` won’t move the bytes. C requires the pointer to be correctly aligned, even on a CPU that can handle some unaligned reads.
+If the packet starts at `0x20000000`, its measurement starts at `0x20000001`. Casting that address to a `uint32_t *` won’t move the bytes. C requires the pointer to be correctly aligned, even on a CPU that can handle some unaligned reads.
 
 For a complete packet in ordinary RAM, copy the bytes into a properly aligned local variable. This example assumes the sender and receiver store the bytes in the same order.
 
@@ -148,9 +161,9 @@ uint32_t read_value(const uint8_t packet[5])
 The compiler can choose instructions that work for the source address. If the sender uses a different byte order, convert that separately. Alignment tells you **where** a value starts. Byte order tells you **which byte** represents the most significant part.
 
 <details>
-<summary>Quick check — Is 0x1002 aligned?</summary>
+<summary>Quick check — Is 0x20000002 aligned?</summary>
 
-For a one-byte or two-byte requirement, yes. For a four-byte requirement, no. The next four-byte boundary is 0x1004. Always ask “aligned for what?”
+For a one-byte or two-byte requirement, yes. For a four-byte requirement, no. The next four-byte boundary is 0x20000004. Always ask “aligned for what?”
 
 </details>
 

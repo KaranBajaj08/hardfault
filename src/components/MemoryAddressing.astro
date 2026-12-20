@@ -1,7 +1,7 @@
 ---
 interface Props { view: 'compare' | 'lab' | 'padding' }
 const { view } = Astro.props;
-const base = 0x1000;
+const base = 0x20000000;
 const cells = Array.from({ length: 16 }, (_, i) => i);
 const offsetLabel = (i: number) => '+' + i.toString(16).toUpperCase().padStart(2, '0');
 ---
@@ -10,7 +10,7 @@ const offsetLabel = (i: number) => '+' + i.toString(16).toUpperCase().padStart(2
     <div class="groups"><span>Group A</span><span>Group B</span></div>
     {[0,1].map(start => (
       <div class="example">
-        <strong>{start ? '0x1001 · Misaligned' : '0x1000 · Aligned'}</strong>
+        <strong>{start ? '0x20000001 · Misaligned' : '0x20000000 · Aligned'}</strong>
         <div class="groups" aria-hidden="true">
           {[0,4].map(first => (
             <div class="word">
@@ -35,7 +35,7 @@ const offsetLabel = (i: number) => '+' + i.toString(16).toUpperCase().padStart(2
     <legend>Value size</legend>
     {[1, 2, 4, 8].map(n => <label><input type="radio" name="byte-width" value={n} checked={n === 4} /> {n} {n === 1 ? 'byte' : 'bytes'}</label>)}
   </fieldset>
-  <p class="base">Offsets from 0x1000 in hexadecimal. For example, +0A means 10 bytes after 0x1000.</p>
+  <p class="base">Offsets from 0x20000000 in hexadecimal. For example, +0A means 10 bytes after 0x20000000.</p>
   <div class="bytes" role="group" aria-label="Byte addresses">
     {cells.map(i => (
       <button type="button" data-byte={i} data-covered={String(i < 4)} aria-pressed={String(i === 0)} aria-label={offsetLabel(i) + ' at 0x' + (base + i).toString(16).toUpperCase()}>
@@ -45,9 +45,9 @@ const offsetLabel = (i: number) => '+' + i.toString(16).toUpperCase().padStart(2
     {Array.from({length:8},(_,i) => <span hidden data-extra>{offsetLabel(i+16)}</span>)}
   </div>
   <div class="answer" aria-live="polite" aria-atomic="true">
-    <strong data-summary>0x1000 · Aligned</strong>
-    <p data-range>4 bytes from 0x1000 through 0x1003.</p>
-    <p data-rule>0x1000 % 4 = 0. The first byte is on a 4-byte boundary.</p>
+    <strong data-summary>0x20000000 · Aligned</strong>
+    <p data-range>4 bytes from 0x20000000 through 0x20000003.</p>
+    <p data-rule>0x20000000 % 4 = 0. The first byte is on a 4-byte boundary.</p>
     <p data-groups>1 group touched.</p>
   </div>
   <p class="footnote">This exercise uses alignment equal to the selected size. Your target may use a different rule.</p>
@@ -72,7 +72,7 @@ const offsetLabel = (i: number) => '+' + i.toString(16).toUpperCase().padStart(2
 <script>
   const root = document.querySelector<HTMLElement>('[data-lab]');
   if (root) {
-    const base = 0x1000;
+    const base = 0x20000000;
     const cells = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-byte]'));
     const summary = root.querySelector<HTMLElement>('[data-summary]')!;
     const rule = root.querySelector<HTMLElement>('[data-rule]')!;

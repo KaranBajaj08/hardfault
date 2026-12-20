@@ -1,78 +1,104 @@
 ---
-const bytes = [12, 87, 34, 56, 19];
+const values = [12, 87, 34, 56];
 ---
-<figure class="read-demo not-content" aria-label="A processor reading one byte of RAM">
-  <div class="chip">
-    <strong>Inside a microcontroller (MCU)</strong>
-    <div class="blocks">
-      <div class="cpu"><b>CPU</b>Processor</div>
-      <div class="signals" aria-hidden="true">
-        <div>1. Read address<b data-address>0x1001</b><i></i></div>
-        <div>2. Return value<b data-value>87</b><i></i></div>
+<figure class="read-demo not-content" aria-label="STM32F411 CPU and SRAM block diagram">
+  <div class="board">
+    <div class="title">STM32F411 · Inside the microcontroller</div>
+    <div class="processor">
+      <strong>Arm Cortex-M4 CPU</strong>
+      <span>Read one byte</span>
+    </div>
+    <div class="paths">
+      <div class="trace">
+        <b>Address bus</b>
+        <small>HADDR · 32 bits</small>
+        <span data-address>0x20000001</span>
       </div>
-      <div class="ram">
-        <strong>RAM</strong>
-        <div class="labels"><span>Address</span><span>Value</span></div>
-        {bytes.map((value, index) => (
-          <button type="button" data-location={'0x100' + index} data-number={value} aria-pressed={index === 1 ? 'true' : 'false'}>
-            <span>0x100{index}</span><b>{value}</b>
+      <div class="trace control">
+        <b>Control</b>
+        <small>HWRITE = 0</small>
+        <small>HSIZE = 000</small>
+        <span>Read 1 byte</span>
+      </div>
+      <div class="trace back">
+        <b>Read data bus</b>
+        <small>HRDATA · 32 bits</small>
+        <span data-value>87 on lane 1</span>
+      </div>
+    </div>
+    <div class="matrix">AHB bus matrix <span>Routes this request to SRAM</span></div>
+    <div class="paths stubs" aria-hidden="true">
+      <div class="trace"></div><div class="trace control"></div><div class="trace back"></div>
+    </div>
+    <div class="ram">
+      <strong>SRAM · Four consecutive bytes</strong>
+      <div class="cells">
+        {values.map((value,i) => (
+          <button type="button" data-index={i} data-byte-value={value}
+            aria-label={'Read address 0x2000000' + i + ', value ' + value}
+            aria-pressed={i === 1 ? 'true' : 'false'}>
+            <small>0x2000000{i}</small><b>{value}</b>
           </button>
         ))}
       </div>
     </div>
   </div>
   <figcaption>
-    <output aria-live="polite">The CPU reads 87 from address 0x1001.</output>
-    Select another row in RAM to read a different byte.
+    <output aria-live="polite">The CPU reads 87 from address 0x20000001.</output>
+    Select another SRAM box to change the address and follow the value back up.
   </figcaption>
 </figure>
 <script>
   const diagram = document.querySelector('.read-demo');
   if (diagram) {
-    const rows = diagram.querySelectorAll<HTMLButtonElement>('button[data-location]');
+    const cells = diagram.querySelectorAll<HTMLButtonElement>('button[data-index]');
     const address = diagram.querySelector('[data-address]')!;
-    const value = diagram.querySelector('[data-value]')!;
+    const data = diagram.querySelector('[data-value]')!;
     const caption = diagram.querySelector('output')!;
-    for (const row of rows) {
-      row.addEventListener('click', () => {
-        for (const other of rows) other.setAttribute('aria-pressed', String(other === row));
-        address.textContent = row.dataset.location!;
-        value.textContent = row.dataset.number!;
-        caption.textContent = 'The CPU reads ' + value.textContent + ' from address ' + address.textContent + '.';
-      });
-    }
+    cells.forEach(cell => cell.addEventListener('click', () => {
+      const index = cell.dataset.index!;
+      const value = cell.dataset.byteValue!;
+      cells.forEach(other => other.setAttribute('aria-pressed', String(other === cell)));
+      address.textContent = '0x2000000' + index;
+      data.textContent = value + ' on lane ' + index;
+      caption.textContent = 'The CPU reads ' + value + ' from address ' + address.textContent + '.';
+    }));
   }
 </script>
 <style>
-  .read-demo {margin:1.2rem 0;container-type:inline-size;text-align:center}
-  .chip {background:#f2f7ef;border:1px solid #b5ccbd;border-radius:18px;color:#173d35;padding:18px;font-size:16px}
-  .blocks {display:grid;grid-template-columns:1fr 1.25fr 1.6fr;align-items:center;margin-top:16px}
-  .cpu {background:#16493f;color:#fafaf0;padding:32px 4px;border-radius:12px;font-size:14px}
-  .cpu b {display:block;font:700 26px monospace}
-  .signals {display:grid;gap:24px;font-size:13px;line-height:1.4}
-  .signals b {display:block;font:700 17px monospace;margin:4px 0 9px}
-  .signals i {display:block;background:currentColor;height:2px;position:relative}
-  .signals i::after {content:'';position:absolute;right:0;top:-5px;border:6px solid transparent;border-left:10px solid currentColor;border-right:0}
-  .signals div:last-child {color:#88410c}
-  .signals div:last-child i {transform:rotate(180deg)}
-  .ram {border:1px solid #9cb8ac;border-radius:12px;background:white;padding:9px}
-  .labels,button {display:grid;grid-template-columns:3fr 2fr;align-items:center}
-  .labels {font-size:13px;margin:4px 0}
-  button {position:relative;width:100%;background:#eef4f2;border:1px solid transparent;color:#153e35;border-radius:6px;min-height:40px;font:600 15px monospace;margin:3px 0;padding:0;cursor:pointer}
-  button:hover,button:focus-visible {outline:2px solid #166951;outline-offset:1px}
+  .read-demo {container-type:inline-size;text-align:center;margin:1.3rem 0}
+  .board {padding:18px;background:#f3f8f4;color:#143e36;border:1px solid #b7cec3;border-radius:18px;line-height:1.4}
+  .title {font-size:14px;font-weight:650;margin-bottom:12px}
+  .processor,.matrix,.ram {border-radius:10px;padding:12px}
+  .processor {background:#123e37;color:#fff;font-size:19px}
+  .processor span,.matrix span {display:block;font-size:14px;font-weight:450}
+  .processor span {color:#c5efdb}
+  .paths {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .trace {position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#0b614d;padding:22px 0;gap:4px;text-align:center}
+  .trace::before,.trace::after {content:'';position:absolute;left:50%;transform:translateX(-50%);background:currentColor;width:3px;height:18px;top:0}
+  .trace::after,.back::before {top:auto;bottom:0;width:14px;clip-path:polygon(39% 0,61% 0,61% 48%,100% 48%,50% 100%,0 48%,39% 48%)}
+  .back::after {bottom:auto;top:0;transform:translateX(-50%) rotate(180deg)}
+  .back::before {width:3px;clip-path:none}
+  .control {color:#54458a}
+  .back {color:#914410}
+  .trace small,.cells small {font:13px monospace}
+  .trace span {font:700 15px monospace}
+  .matrix {background:#dce8e2;border:1px solid #9eb8ac;font-weight:700;padding:6px}
+  .stubs .trace {padding:0;height:26px}
+  .ram {background:white;border:1px solid #95b7a6}
+  .cells {display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+  button {display:grid;gap:4px;padding:10px 0;background:#eff4f2;color:#153e35;cursor:pointer;border:2px solid transparent;border-radius:8px}
+  button b {font:700 20px monospace}
   button[aria-pressed=true] {background:#ffe3a1;border-color:#a36012;color:#542b00}
-  button[aria-pressed=true]::before {content:'▸';position:absolute;left:2px}
-  figcaption {font-size:14px;color:var(--sl-color-gray-2);margin-top:10px}
+  button:hover,button:focus-visible {outline:2px solid #166951;outline-offset:1px}
+  .read-demo figcaption {font-size:14px;color:var(--sl-color-gray-2);margin-top:10px}
   output {display:block;font-size:16px;font-weight:650;color:var(--sl-color-white)}
   @container(max-width:530px) {
-    .chip {padding:12px 8px}
-    .blocks {grid-template-columns:1fr;max-width:310px;margin:12px auto 0}
-    .cpu {padding:9px}
-    .cpu b {display:inline;margin-right:8px;font-size:18px}
-    .signals {grid-template-columns:1fr 1fr;gap:0}
-    .signals div {position:relative;padding:14px 0 14px 12px}
-    .signals b {margin-bottom:0}
-    .signals i {position:absolute;left:6%;height:100%;width:2px;top:0}
-    .signals i::after {right:-5px;top:auto;bottom:0;border:6px solid transparent;border-top:10px solid currentColor;border-bottom:0}
+    .board {padding:8px}
+    .cells {grid-template-columns:repeat(2,1fr)}
+    .trace {font-size:13px;padding-inline:2px}
+    .trace span,.trace small {font-size:clamp(10px,3.65cqw,13px)}
+    .trace b {max-width:100%}
+    .control {border-inline:1px solid #d4dfd9}
   }
 </style>

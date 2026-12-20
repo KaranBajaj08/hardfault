@@ -15,10 +15,10 @@ const isHomepage = Astro.url.pathname === '/';
   <details id="why-i-built-hardfault">
     <summary>Why I built HardFault</summary>
     <div class="letter">
-      <p>When I was preparing for embedded systems interviews, I couldn’t find one place that covered the kinds of questions I was actually getting. LeetCode is useful for practicing algorithms, but that’s only part of an embedded interview. You might also be asked to debug an interrupt, explain how a peripheral works, or reason about what happens in memory when your code runs.</p>
-      <p>I built HardFault to give people a place to see what comes up in embedded interviews, learn the concepts, and practice. Whether you’re a new grad preparing for your first interview or an experienced engineer who wants a refresher, use the topic map to find what you want to work on.</p>
-      <p>Preparing for interviews is intimidating enough without having to guess what to study. I’ve tried to keep the explanations simple, and I used AI to help build the diagrams and interactive tools so the material is easier to understand and more fun to work through.</p>
-      <p>This isn’t a complete guide. It’s my honest take on what gets asked, based on my own interviews and the topics I think are worth studying. Eventually, I’d like HardFault to become a public forum where others can share their interview experiences, suggest topics, and help shape the guide.</p>
+      <p>In my firmware interviews, a question about a few lines of C could turn into a conversation about what the hardware was doing. LeetCode helped me practice algorithms, but I couldn’t find one place to practice explaining what happens in memory or how I’d debug an interrupt.</p>
+      <p>That’s why I built HardFault. I chose topics from my own interviews and the ones I wish I’d spent more time on. Whether you’re a new grad or an experienced engineer, think of the map as a starting point. You don’t have to work through every branch.</p>
+      <p>I used AI to help build the diagrams and tools around questions I wanted to see answered visually. When the CPU reads a byte, for example, which part of the data bus carries it?</p>
+      <p>My experience only covers part of the field. Eventually, I’d like to open a public forum where you can share what came up in your interviews and help shape what gets added here.</p>
       <p>In case you’re wondering about the name, a <strong>HardFault</strong> is an exception on Arm Cortex-M microcontrollers. For example, if the CPU tries to execute an invalid instruction and the specific fault handler isn’t enabled, it can jump to <code>HardFault_Handler</code> instead of continuing the program.</p>
     </div>
   </details>

@@ -4,87 +4,140 @@ const isHomepage = Astro.url.pathname === '/';
 ---
 
 {isHomepage ? (
-  <div class="hardfault-masthead">
-    <div class="lockup">
-      <img src="/hardfault-chip.svg" alt="" width="96" height="96" fetchpriority="high" />
-      <div class="brand-copy">
-        <h1 id="_top">HardFault</h1>
-        <p>An interview prep guide for firmware and embedded systems.</p>
-      </div>
-    </div>
+<div class="welcome not-content">
+  <div class="brand"><svg aria-hidden="true" viewBox="0 0 152 58" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M152 18h-40l-13-13H61m91 24H10m142 11h-61L78 53H40"/><circle cx="58" cy="5" r="3"/><circle cx="7" cy="29" r="3"/><circle cx="37" cy="53" r="3"/></svg>
+    <img src="/hardfault-chip.svg" width="72" height="72" alt="" />
+    <h1 id="_top">HardFault</h1>
+    <svg aria-hidden="true" viewBox="0 0 152 58" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M152 18h-40l-13-13H61m91 24H10m142 11h-61L78 53H40"/><circle cx="58" cy="5" r="3"/><circle cx="7" cy="29" r="3"/><circle cx="37" cy="53" r="3"/></svg>
   </div>
+  <p class="tagline">Embedded interview prep, one concept at a time.</p>
+  <p class="intro">Hi, I’m Karan. When I was preparing for firmware interviews, I kept wondering what to study first. I built the guide I wish I’d had.</p>
+  <details id="why-i-built-hardfault">
+    <summary>Why I built HardFault</summary>
+    <div class="letter">
+      <p>When I was preparing for embedded systems interviews, I couldn’t find one place that covered the kinds of questions I was actually getting. LeetCode is useful for practicing algorithms, but that’s only part of an embedded interview. You might also be asked to debug an interrupt, explain how a peripheral works, or reason about what happens in memory when your code runs.</p>
+      <p>I built HardFault to give people a place to see what comes up in embedded interviews, learn the concepts, and practice. Whether you’re a new grad preparing for your first interview or an experienced engineer who wants a refresher, use the topic map to find what you want to work on.</p>
+      <p>Preparing for interviews is intimidating enough without having to guess what to study. I’ve tried to keep the explanations simple, and I used AI to help build the diagrams and interactive tools so the material is easier to understand and more fun to work through.</p>
+      <p>This isn’t a complete guide. It’s my honest take on what gets asked, based on my own interviews and the topics I think are worth studying. Eventually, I’d like HardFault to become a public forum where others can share their interview experiences, suggest topics, and help shape the guide.</p>
+      <p>In case you’re wondering about the name, a <strong>HardFault</strong> is an exception on Arm Cortex-M microcontrollers. For example, if the CPU tries to execute an invalid instruction and the specific fault handler isn’t enabled, it can jump to <code>HardFault_Handler</code> instead of continuing the program.</p>
+      <p>— Karan</p>
+    </div>
+  </details>
+  <section class="bench" aria-labelledby="flip-title">
+    <div>
+      <span class="label">Try it here</span>
+      <h2 id="flip-title">Flip a bit</h2>
+      <p>Tap any switch to change the number. What happens when you flip the leftmost bit?</p>
+      <a href="/c-and-cpp/bit-manipulation/#shifts-and-masks">How this works in C →</a>
+    </div>
+    <div class="panel">
+      <div class="switches">
+        <button type="button" aria-label="Bit 7, value 128" aria-pressed="false" data-bit="7"><small>128</small><b>0</b></button>
+        <button type="button" aria-label="Bit 6, value 64" aria-pressed="false" data-bit="6"><small>64</small><b>0</b></button>
+        <button type="button" aria-label="Bit 5, value 32" aria-pressed="true" data-bit="5"><small>32</small><b>1</b></button>
+        <button type="button" aria-label="Bit 4, value 16" aria-pressed="false" data-bit="4"><small>16</small><b>0</b></button>
+        <button type="button" aria-label="Bit 3, value 8" aria-pressed="true" data-bit="3"><small>8</small><b>1</b></button>
+        <button type="button" aria-label="Bit 2, value 4" aria-pressed="false" data-bit="2"><small>4</small><b>0</b></button>
+        <button type="button" aria-label="Bit 1, value 2" aria-pressed="true" data-bit="1"><small>2</small><b>1</b></button>
+        <button type="button" aria-label="Bit 0, value 1" aria-pressed="false" data-bit="0"><small>1</small><b>0</b></button>
+      </div>
+      <div class="readout">
+        <output aria-live="polite" aria-atomic="true">Decimal <b>42</b> Hex <b>0x2A</b></output>
+        <button type="button" class="reset">↺ Reset</button>
+      </div>
+      <code>uint8_t value = 0x2A;</code>
+    </div>
+  </section>
+  <div class="choice"><h2>Where would you like to start?</h2><a href="#mind-map">Full roadmap ↓</a></div>
+  <nav aria-label="Starting points">
+    <a href="/c-and-cpp/bit-manipulation/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 21V11M12 16C5 16 3 12 3 7c6 0 9 3 9 9ZM12 12c0-6 3-9 9-9 0 6-3 9-9 9Z"/></svg><strong>New to embedded?</strong>Start with bitwise operations →</a>
+    <a href="/c-and-cpp/memory-addressing/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l3 2"/></svg><strong>Need a refresher?</strong>Explore memory alignment →</a>
+    <a href="/c-and-cpp/bit-manipulation/#practice"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></svg><strong>Interview coming up?</strong>Try a C practice question →</a>
+  </nav>
+</div>
 ) : <DefaultPageTitle />}
 
-<style>
-  :global(html:has(.hardfault-masthead) .site-title) {
-    display: none;
-  }
-
-  .hardfault-masthead {
-    box-sizing: border-box;
-    padding: clamp(1.3rem, 4vw, 2.8rem) clamp(1rem, 5vw, 3rem);
-    border: 1px solid #d9dfd2;
-    border-radius: 1.05rem;
-    background:
-      linear-gradient(90deg, transparent 1.1rem, #d99b8960 1.1rem 1.16rem, transparent 1.16rem),
-      repeating-linear-gradient(0deg, transparent 0 1.46rem, #6485771c 1.46rem 1.5rem),
-      #faf6e9;
-    color: #153c34;
-  }
-
-  .lockup {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: clamp(0.85rem, 3vw, 2rem);
-  }
-
-  .lockup img {
-    display: block;
-    flex: none;
-    inline-size: clamp(4.5rem, 10vw, 6rem);
-    block-size: auto;
-  }
-
-  .brand-copy {
-    min-inline-size: 0;
-  }
-
-  .hardfault-masthead h1 {
-    margin: 0;
-    color: inherit;
-    font-size: clamp(2.55rem, 7vw, 4.8rem);
-    line-height: 1.04;
-    font-weight: 800;
-    letter-spacing: -0.065em;
-  }
-
-  .hardfault-masthead p {
-    margin: 0.6rem 0 0;
-    color: #385d50;
-    font-size: clamp(1rem, 2.35vw, 1.18rem);
-    line-height: 1.45;
-    text-wrap: balance;
-  }
-
-  :global(:root[data-theme='dark']) .hardfault-masthead {
-    border-color: #344c42;
-    background:
-      linear-gradient(90deg, transparent 1.1rem, #d99b8940 1.1rem 1.16rem, transparent 1.16rem),
-      repeating-linear-gradient(0deg, transparent 0 1.46rem, #9dc4b91e 1.46rem 1.5rem),
-      #1b2b26;
-    color: #faf6e9;
-  }
-
-  :global(:root[data-theme='dark']) .hardfault-masthead p { color: #c1d4c9; }
-
-  @media (max-width: 34rem) {
-    .lockup {
-      flex-direction: column;
-      gap: 0.45rem;
-      text-align: center;
+<script is:inline>
+(() => {
+  const panel = document.querySelector('.welcome .panel');
+  if (!panel) return;
+  const bits = panel.querySelectorAll('[data-bit]');
+  const [decimal, hex] = panel.querySelectorAll('output b');
+  let value = 42;
+  function render() {
+    for (const bit of bits) {
+      const on = (value >> Number(bit.dataset.bit)) & 1;
+      bit.setAttribute('aria-pressed', String(Boolean(on)));
+      bit.querySelector('b').textContent = String(on);
     }
-
-    .lockup img { inline-size: 3.9rem; }
+    decimal.textContent = String(value);
+    hex.textContent = '0x' + value.toString(16).toUpperCase().padStart(2, '0');
+    panel.querySelector('code').textContent = 'uint8_t value = ' + hex.textContent + ';';
   }
+  for (const bit of bits) bit.addEventListener('click', () => {
+    value ^= 1 << Number(bit.dataset.bit);
+    render();
+  });
+  panel.querySelector('.reset').addEventListener('click', () => { value = 42; render(); });
+})();
+</script>
+<style is:global>
+html:has(.welcome) { --paper:#faf9f2; --ink:#153e35; --body:#465e57; --link:#116952; --sl-color-bg:var(--paper); --sl-color-bg-nav:var(--paper); }
+html[data-theme=dark]:has(.welcome) { --paper:#101d1b; --ink:#f4f6e9; --body:#c2d5cc; --link:#99e6ca; }
+body:has(.welcome) .site-title {display:none}
+body:has(.welcome) .content-panel + .content-panel {border:0;padding-top:0}
+.welcome {text-align:center;color:var(--ink);line-height:1.5;padding:14px 0 8px;max-width:68rem;margin:auto;font-family:system-ui,sans-serif}
+.welcome * {box-sizing:border-box}
+.welcome :is(h1,h2,p) {margin:0;color:inherit}
+.welcome .brand,.welcome .choice,.welcome .readout {display:flex;align-items:center;justify-content:center;gap:12px}
+.welcome .brand svg {color:#64a48b;width:14%;margin:0 14px}
+.welcome .brand svg:last-child {transform:scaleX(-1)}
+.welcome .brand img {width:clamp(46px,6vw,74px);height:auto}
+.welcome h1 {font-size:clamp(42px,6vw,76px);letter-spacing:-.07em;line-height:1.12;font-weight:800}
+.welcome .tagline {font-size:clamp(19px,2.2vw,27px);letter-spacing:-.035em;margin:10px auto;font-weight:600}
+.welcome .intro {max-width:610px;margin:auto;color:var(--body);font-size:17px;line-height:1.6}
+.welcome a,.welcome summary {color:var(--link);font-size:15px;font-weight:600;text-underline-offset:4px}
+.welcome summary {width:fit-content;margin:12px auto 0;cursor:pointer}
+.welcome .letter {text-align:left;margin:20px auto;max-width:68ch;line-height:1.75}
+.welcome .letter p {margin-bottom:1em}
+.welcome .bench {display:grid;grid-template-columns: 2fr 3fr;align-items:center;gap:6%;padding:32px 4%;margin:32px auto 0;text-align:left;border-radius:22px;color:#fffdf1;background:radial-gradient(#98d3ad20 1px,transparent 1px) 0 0/16px 16px,#113d35;border:1px solid #39705e}
+.welcome .label {font:bold 12px monospace;color:#a5efcd;text-transform:uppercase;letter-spacing:.15em}
+.welcome .bench h2 {font-size:36px;letter-spacing:-.05em;margin:4px 0;line-height:1.2}
+.welcome .bench p {color:#e0eee6;max-width:34ch;margin:8px 0 16px}
+.welcome .bench a {color:#a5efcd}
+.welcome .panel {min-width:0;font-family:monospace}
+.welcome .switches {display:grid;grid-template-columns:repeat(8,1fr);gap:clamp(3px,.65vw,10px)}
+.welcome button {cursor:pointer;color:inherit;background:none;padding:0;border:0;font:inherit}
+.welcome button small {color:#c2dbd2;font-size:13px}
+.welcome button b {display:block;margin-top:6px;border:1px solid #658c81;border-radius:10px;background:#245249;box-shadow:0 4px #082821;font-size:24px;line-height:2.2}
+.welcome button[aria-pressed=true] b {background:#ffda86;color:#263c30;border-color:#ffe4a4;box-shadow:0 4px #b38640}
+.welcome button:hover b {transform:translateY(-2px)}
+.welcome .readout,.welcome .choice {justify-content:space-between}
+.welcome .readout {margin:20px 0 12px;color:#c1ded3;font:14px system-ui,sans-serif}
+.welcome output b {font:700 19px monospace;color:white;margin:0 12px 0 4px}
+.welcome .reset {min-height:36px;text-decoration:underline;text-underline-offset:3px}
+.welcome .panel code {display:block;background:#092b26;color:#a5efcd;padding:10px 14px;border-radius:9px;font:15px monospace}
+.welcome .choice {margin:30px 0 16px;text-align:left}
+.welcome .choice h2 {font-size:clamp(21px,2.2vw,27px);letter-spacing:-.045em}
+.welcome .choice a {white-space:nowrap}
+.welcome nav {display:grid;grid-template-columns:repeat(3,1fr);gap:16px;text-align:left}
+.welcome nav a {color:#1c4238;background:#dff1df;padding:20px 22px;border-radius:16px;text-decoration:none;font-weight:450}
+.welcome nav a:nth-child(2) {background:#e9e7fa;color:#403969}
+.welcome nav a:last-child {background:#faeacb;color:#664416}
+.welcome nav svg {width:28px;display:block;margin-bottom:12px}
+.welcome nav strong {display:block;font-size:19px;letter-spacing:-.03em;margin-bottom:4px}
+.welcome nav a:hover {box-shadow:inset 0 0 0 2px currentColor}
+.welcome :focus-visible {outline:3px solid currentColor;outline-offset:4px}
+@media(max-width:800px){
+ .welcome .bench,.welcome nav {grid-template-columns:1fr;gap:16px}
+ .welcome .bench {padding:22px 16px}
+ .welcome .bench p {max-width:none;margin:6px 0}
+ .welcome .brand svg {display:none}
+ .welcome .choice {flex-wrap:wrap}
+ .welcome .readout {font-size:13px;gap:2px}
+ .welcome output b {font-size:16px;margin:0 5px 0 0}
+ .welcome nav svg {float:left;margin:10px 18px 10px 0}
+ .welcome button b {font-size:20px}
+ .welcome nav a {padding:16px}
+}
 </style>

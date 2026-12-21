@@ -162,6 +162,19 @@ uint32_t mask = 1u << bit;  /* 0x20: only bit 5 is set. */
 1u << 5:  0010 0000
 ```
 
+<ChipNote kind="try">
+
+Change `bit` from 5 to 2. Starting at bit 0 on the right, count over to bit 2. What does the mask look like now?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+`1u << 2` gives `0000 0100` in the low byte, or `0x04`. Only bit 2 is set.
+
+</details>
+
 With a 32-bit `unsigned int`, the shift count must be between **0 and 31**. A count of 32 is not a way to obtain zero: the expression has undefined behavior. Check a runtime bit index before constructing the mask.
 
 ## Common interview questions
@@ -489,6 +502,12 @@ if (value & mask == 0u) { /* ... */ }
 if ((value & mask) == 0u) { /* ... */ }
 ```
 
+<ChipNote kind="warning">
+
+C reads `value & mask == 0u` as `value & (mask == 0u)`. If the mask is `0x08`, the comparison gives 0, so the condition is always false. Use `(value & mask) == 0u` to check whether bit 3 is clear.
+
+</ChipNote>
+
 Similarly, prefer `1u << (bit + 1u)` to relying on readers remembering precedence.
 
 ### The operation's type matters, not just its destination
@@ -517,7 +536,13 @@ The examples operate on ordinary C values. Before using the same operations on a
 - A **write-one-to-clear** status bit is cleared by writing 1 to it. The ordinary `&= ~mask` recipe does not apply. A read-modify-write can also accidentally clear other pending flags.
 - Read side effects and reserved bits require following the register's documented access rules.
 
-`volatile` does not make a read-modify-write atomic. Treat the recipes as operations on values first, then check the peripheral's register semantics before applying them to hardware.
+<ChipNote kind="debug">
+
+Suppose two interrupt flags are set and clearing one makes both disappear. Check whether the register uses **write-one-to-clear** flags. If you read `0x03` (binary `0000 0011`) and write it back, both flags clear. For a register made up entirely of these flags, write just `0x01` to clear bit 0 and leave bit 1 pending.
+
+</ChipNote>
+
+`volatile` does not make a read-modify-write atomic.
 
 ## Practice
 

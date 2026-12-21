@@ -3,6 +3,8 @@ title: What is an embedded system?
 description: Follow a night-light from sensor to software to light, then see how microcontrollers and microprocessors fit into everyday products.
 ---
 
+import ChipNote from '../../../components/ChipNote.astro';
+
 import NightLight from '../../../components/NightLight.astro';
 
 **Chapter 1 · For beginners**  
@@ -16,7 +18,11 @@ You’ve probably used several today. A washing machine controls the motor and w
 
 ## Try it with a night-light
 
+<ChipNote kind="try">
+
 Let’s give the room a brightness score from 0 (dark) to 100 (bright). Our rule is simple. **Turn the lamp on when the score is below 40.** What do you think happens at exactly 40?
+
+</ChipNote>
 
 <NightLight />
 
@@ -46,7 +52,11 @@ A **microcontroller**, often called an **MCU**, is a small computer on a single 
 | RAM (working memory) | Temporarily holds values such as the latest brightness reading. |
 | Input and output hardware | Reads the sensor signal and sends the signal that controls the lamp. |
 
+<ChipNote kind="fact">
+
 The CPU is one part of the microcontroller. The microcontroller is one part of the embedded system. The complete system also includes the sensor, lamp, power supply and firmware.
+
+</ChipNote>
 
 ## What is a microprocessor?
 
@@ -64,7 +74,11 @@ An **operating system** helps programs share the processor, memory and hardware.
 
 ## Can you spot the parts?
 
+<ChipNote kind="question">
+
 Think of a washing machine that pauses the drum when you open the lid. What’s the input? What decision does the computer make? What’s the output?
+
+</ChipNote>
 
 <details>
 <summary>Check your reasoning</summary>

@@ -1,0 +1,35 @@
+---
+interface Props {
+  kind: 'fact' | 'question' | 'try' | 'warning' | 'debug';
+  compact?: boolean;
+  label?: string;
+}
+const { kind, compact, label } = Astro.props;
+const [title, color, symbol] = {
+  fact: ['Fact', '#82cef7', 'M12 11v6m-2 0h4m-4-6h2m0-4v.2'],
+  question: ['Question', '#c6afff', 'M8 9a4 4 0 1 1 6 3.46Q12 13.5 12 15m0 3v.1'],
+  try: ['Try it', '#79e4bc', 'M9 6.5 17 12 9 17.5Z'],
+  warning: ['Common mistake', '#ffbd79', 'M12 6v7m0 4v.2'],
+  debug: ['Debugging', '#f6db78', 'M15 10.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0M14 14l4 4']
+}[kind];
+---
+<div class:list={['hf-note', {compact}]} style={`--badge:${color}`}>
+  <span class="hf-icon" aria-hidden="true">
+    <img src="/hardfault-chip.svg" width="42" height="42" alt="" />
+    <svg viewBox="0 0 24 24" width="23" height="23">
+      <circle cx="12" cy="12" r="11" fill="var(--badge)" stroke="#123e37" stroke-width="1.4"/>
+      <path d={symbol} fill={kind === 'try' ? '#123e37' : 'none'} stroke="#123e37" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </span>
+  <div class="hf-copy"><strong>{label || title}</strong><slot /></div>
+</div>
+<style>
+  .hf-note {display:flex;gap:.85rem;align-items:flex-start;padding:1rem;border-radius:14px;background:color-mix(in srgb,var(--badge) 12%,transparent)}
+  .hf-note.compact {align-items:center;padding:0;background:none;gap:.55rem;color:#a5efcd}
+  .hf-icon {display:block;position:relative;flex:none;width:48px;height:46px}
+  .hf-icon img {display:block;width:42px;height:42px;margin:0}
+  .hf-icon svg {position:absolute;bottom:0;right:0;margin:0}
+  .hf-copy {min-width:0;margin:0;overflow-wrap:anywhere}
+  .hf-copy strong {font-size:.9rem}
+  .hf-copy :global(p) {margin:.15rem 0 0}
+</style>

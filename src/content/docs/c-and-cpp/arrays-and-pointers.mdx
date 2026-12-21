@@ -3,6 +3,8 @@ title: Arrays and pointers in C
 description: Store sensor readings in an array, follow a pointer through memory, and use a buffer to decode a UART message.
 ---
 
+import ChipNote from '../../../components/ChipNote.astro';
+
 import ArrayPointer from '../../../components/ArrayPointer.astro';
 
 Suppose you’re writing firmware for a battery monitor. Once a second, you measure the voltage. You want to keep the last four readings so you can calculate their average.
@@ -31,7 +33,11 @@ samples[1] = 3298;             // Replace the second reading
 
 The variable `second` still contains 3296. The assignment copied the number into a separate variable. Changing the array later leaves that copy alone.
 
+<ChipNote kind="warning">
+
 For this array, the valid indices are 0 through 3. Reading or writing `samples[4]` goes past the end. C doesn’t automatically check the index. A mistake like this might corrupt another variable without an immediate error.
+
+</ChipNote>
 
 ## What is a pointer?
 
@@ -56,7 +62,11 @@ The `*` appears in two places and has a different job in each.
 
 ### Follow the pointer in memory
 
+<ChipNote kind="try">
+
 Assume the first reading starts at address `0x20000000`. Each reading occupies two bytes, so the second starts at `0x20000002`. Select a reading below, then try writing through `p`.
+
+</ChipNote>
 
 <ArrayPointer />
 
@@ -82,7 +92,11 @@ Starting with `p = samples` and the original readings, these expressions refer t
 | `samples[2]` | `*(p + 2)` | `0x20000004` | 3304 |
 | `samples[3]` | `*(p + 3)` | `0x20000006` | 3300 |
 
+<ChipNote kind="fact">
+
 The index is relative to where the pointer currently points. If you set `p = &samples[1]`, then `p[0]` means `samples[1]` and `p[1]` means `samples[2]`.
+
+</ChipNote>
 
 For a closer look at how the CPU reads these bytes, see [Memory addressing and alignment](/c-and-cpp/memory-addressing/).
 
@@ -175,13 +189,21 @@ Shifting `0x0C` left by eight bits gives `0x0C00`. Combining it with `0xE4` give
 
 Some drivers use direct memory access (DMA) to move bytes between RAM and a peripheral while the CPU does other work. A driver might save a pointer to your transmit buffer and return before the hardware has finished reading it.
 
+<ChipNote kind="debug">
+
 If you build a message in a local array and return from the function, the next function call might reuse that memory. The receiver could get a mixture of the original message and unrelated bytes.
+
+</ChipNote>
 
 One option is to give the driver a dedicated buffer that lives for the lifetime of the program. Mark it busy when the transfer starts. Wait for the driver to report completion before filling it again. Declaring the array `static` keeps it alive, but you still have to control when it gets reused.
 
 ## Common interview questions
 
+<ChipNote kind="question" label="Interview questions">
+
 For the first few questions, assume `uint16_t a[4] = {10, 20, 30, 40};` and `uint16_t *p = a;`. Start fresh for each question. Assume eight-bit bytes and four-byte pointers.
+
+</ChipNote>
 
 ### 1. What’s the difference between an array and a pointer?
 

@@ -1,4 +1,5 @@
 ---
+import ChipNote from './ChipNote.astro';
 import DefaultPageTitle from '@astrojs/starlight/components/PageTitle.astro';
 const isHomepage = Astro.url.pathname === '/';
 ---
@@ -30,7 +31,7 @@ const isHomepage = Astro.url.pathname === '/';
   </nav>
   <section class="bench" aria-labelledby="flip-title">
     <div>
-      <span class="label">Try it here</span>
+      <ChipNote kind="try" label="Try it here" compact />
       <h2 id="flip-title">Flip a bit</h2>
       <p>Tap any switch to change the number. What happens when you flip the leftmost bit?</p>
       <a href="/c-and-cpp/bit-manipulation/#shifts-and-masks">How this works in C →</a>
@@ -100,7 +101,7 @@ body:has(.welcome) .content-panel + .content-panel {border:0;padding-top:0}
 .welcome .letter {text-align:left;margin:20px auto;max-width:68ch;line-height:1.75}
 .welcome .letter p {margin-bottom:1em}
 .welcome .bench {display:grid;grid-template-columns: 2fr 3fr;align-items:center;gap:6%;padding:32px 4%;margin:32px auto 0;text-align:left;border-radius:22px;color:#fffdf1;background:radial-gradient(#98d3ad20 1px,transparent 1px) 0 0/16px 16px,#113d35;border:1px solid #39705e}
-.welcome .label {font:bold 12px monospace;color:#a5efcd;text-transform:uppercase;letter-spacing:.15em}
+
 .welcome .bench h2 {font-size:36px;letter-spacing:-.05em;margin:4px 0;line-height:1.2}
 .welcome .bench p {color:#e0eee6;max-width:34ch;margin:8px 0 16px}
 .welcome .bench a {color:#a5efcd}

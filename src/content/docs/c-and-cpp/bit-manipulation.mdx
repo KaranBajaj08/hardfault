@@ -5,6 +5,8 @@ sidebar:
   order: 1
 ---
 
+import ChipNote from '../../../components/ChipNote.astro';
+
 Bit manipulation comes up regularly in firmware work: you use it to configure peripherals, check status flags, and read or update fields in registers. It’s also common in both screening and onsite interviews for low-level firmware roles.
 
 Work through the examples until you can explain which bits change and which stay the same. Then try the [practice questions](#practice) without looking at the answers.
@@ -13,7 +15,11 @@ Work through the examples until you can explain which bits change and which stay
 
 AND, OR, XOR, and NOT are the four basic operations you’ll use to manipulate bits in C. The easiest way to understand them is to look at one bit position at a time. AND, OR, and XOR combine the bits at the same position in two values; NOT flips the bits in one value. Once you know what each operation does to a 0 or a 1, you can work out which one to use to test, set, clear, or toggle a bit.
 
+<ChipNote kind="fact">
+
 A bit is either 0 or 1. In the diagrams, bit **0** is on the right. The next bit to its left is bit **1**.
+
+</ChipNote>
 
 ```text
 Bit number:   7 6 5 4 3 2 1 0
@@ -515,7 +521,11 @@ The examples operate on ordinary C values. Before using the same operations on a
 
 ## Practice
 
+<ChipNote kind="question" label="Practice questions">
+
 Try these before opening the answers. Treat the values as unsigned, using the platform assumptions above.
+
+</ChipNote>
 
 1. For `A = 0xA6` and `B = 0x3C`, calculate `A & B`, `A | B`, and `A ^ B`.
 2. Start with `0x52`. Set bit 0, then clear bit 4, then toggle bit 6. What remains?

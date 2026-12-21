@@ -3,6 +3,8 @@ title: Memory addressing and alignment
 description: Watch a microcontroller read one byte from RAM. Then explore what changes when it reads several bytes together.
 ---
 
+import ChipNote from '../../../components/ChipNote.astro';
+
 import AhbMap from '../../../components/AhbMap.astro';
 import BusLanes from '../../../components/BusLanes.astro';
 import MemoryRead from '../../../components/MemoryRead.astro';
@@ -88,7 +90,11 @@ The Cortex-M4 has a 32-bit System data bus. Divide those 32 bits into four group
 
 ## Watch the data bus
 
+<ChipNote kind="try">
+
 We’ll keep the same four bytes starting at `0x20000000`. We’ll use short offsets, so **+01** means `0x20000001`. Each column below is one lane. Try changing the size of the read.
+
+</ChipNote>
 
 <BusLanes />
 
@@ -162,7 +168,11 @@ Suppose a sensor reading has a one-byte tag followed by a four-byte measurement.
 
 Those three spare bytes let the CPU access the measurement at an address the compiler can rely on. On this target, an array of these structs places the next tag at `0x20000008` and its measurement at `0x2000000C`. Both measurements are aligned.
 
+<ChipNote kind="fact">
+
 **Size and alignment answer different questions.** In C11, `sizeof(T)` tells you how many bytes a type occupies. `_Alignof(T)` tells you the alignment it needs on your target. An eight-byte type can, for example, require only four-byte alignment.
+
+</ChipNote>
 
 ## Pointer arithmetic
 

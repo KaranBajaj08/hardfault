@@ -21,7 +21,7 @@ const catalog = tracks.map((track, i) => ({ ...track, topics: groups[i] }));
 const lanes = [['tools', 'c', 'labs'], ['hardware', 'cortex-m', 'assembly'], ['os', 'protocols']];
 const symbols = ['{ }', '▤', '⇄'];
 const total = groups.flat().length;
-const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-protocol' ? 'Quick guide' : (id === 'compile-c' || id === 'addressing' || id === 'layout') ? 'Interactive' : 'Planned';
+const status = (id: string) => (id === 'bits' || id === 'arrays') ? 'Read now' : id === 'choose-protocol' ? 'Quick guide' : (id === 'compile-c' || id === 'addressing' || id === 'layout') ? 'Interactive' : 'Planned';
 ---
 <div class="hf-home not-content">
   <section id="mind-map" class="map" aria-labelledby="map-title">
@@ -95,6 +95,7 @@ const status = (id: string) => id === 'bits' ? 'Read now' : id === 'choose-proto
                 {t.id === 'compile-c' && <a class="lesson" href={lab}>Open compiler playground →</a>}
                 {t.id === 'addressing' && <a class="lesson" href={addressing}>Open the byte grid →</a>}
                 {t.id === 'layout' && <a class="lesson" href={lab + '#memory'}>Explore the memory layout →</a>}
+                {t.id === 'arrays' && <a class="lesson" href="/c-and-cpp/arrays-and-pointers/">Open lesson →</a>}
                 {t.id === 'bits' && <a class="lesson" href={lesson}>Open lesson →</a>}
                 <label><input type="checkbox" data-studied={t.id} /> Mark as studied</label>
               </div>

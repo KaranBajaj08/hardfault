@@ -1,0 +1,281 @@
+---
+title: Arrays and pointers in C
+description: Store sensor readings in an array, follow a pointer through memory, and use a buffer to decode a UART message.
+---
+
+import ArrayPointer from '../../../components/ArrayPointer.astro';
+
+Suppose you’re writing firmware for a battery monitor. Once a second, you measure the voltage. You want to keep the last four readings so you can calculate their average.
+
+## What is an array?
+
+An **array** stores a sequence of values of the same type next to each other in memory. Each value is called an **element**. Here are four readings in millivolts.
+
+```c
+#include <stdint.h>
+
+uint16_t samples[4] = {3300, 3296, 3304, 3300};
+```
+
+- `uint16_t` is an unsigned 16-bit integer. On the microcontroller in this example, it occupies two bytes.
+- `samples` is the name of the array.
+- The `4` in the declaration reserves space for four readings.
+
+To pick one reading, put its position, or **index**, in square brackets. C starts counting at zero. The second reading is `samples[1]`.
+
+```c
+uint16_t first = samples[0];   // 3300
+uint16_t second = samples[1];  // 3296
+samples[1] = 3298;             // Replace the second reading
+```
+
+The variable `second` still contains 3296. The assignment copied the number into a separate variable. Changing the array later leaves that copy alone.
+
+For this array, the valid indices are 0 through 3. Reading or writing `samples[4]` goes past the end. C doesn’t automatically check the index. A mistake like this might corrupt another variable without an immediate error.
+
+## What is a pointer?
+
+Each reading has a value and an address. The value is the voltage you measured. The address tells you where the reading lives in memory.
+
+A **pointer** is a variable that can hold the address of an object. Suppose you want to change the second reading in the original array. Here’s how to do that with a pointer, starting again with the original values.
+
+```c
+uint16_t *p = &samples[1];
+uint16_t reading = *p;       // 3296
+*p = 3298;                   // samples[1] is now 3298
+```
+
+The `*` appears in two places and has a different job in each.
+
+| Expression | What it means |
+| --- | --- |
+| `uint16_t *p` | Declare a pointer named `p` that points to a 16-bit unsigned integer. |
+| `&samples[1]` | Get the address of the second element. |
+| `reading = *p` | Read the value at the address in `p`. This is called dereferencing the pointer. |
+| `*p = 3298` | Write 3298 to that same location. |
+
+### Follow the pointer in memory
+
+Assume the first reading starts at address `0x20000000`. Each reading occupies two bytes, so the second starts at `0x20000002`. Select a reading below, then try writing through `p`.
+
+<ArrayPointer />
+
+When you move `p`, the readings stay where they are. When you write through `*p`, the selected reading changes and the address stays the same.
+
+## How array indexing works
+
+In most expressions, C converts the name of an array to a pointer to its first element. You’ll sometimes hear this called *array decay*.
+
+```c
+uint16_t *p = samples;    // Same as &samples[0]
+p++;                      // Now points to samples[1]
+```
+
+Adding one to a pointer moves it forward by one element. The compiler uses the type of the element to work out how many bytes to move. Here, `p++` advances two bytes. With a `uint8_t *` it would advance one byte.
+
+Starting with `p = samples` and the original readings, these expressions refer to the same locations.
+
+| Index | Pointer expression | Address | Value |
+| --- | --- | --- | --- |
+| `samples[0]` | `*(p + 0)` | `0x20000000` | 3300 |
+| `samples[1]` | `*(p + 1)` | `0x20000002` | 3296 |
+| `samples[2]` | `*(p + 2)` | `0x20000004` | 3304 |
+| `samples[3]` | `*(p + 3)` | `0x20000006` | 3300 |
+
+The index is relative to where the pointer currently points. If you set `p = &samples[1]`, then `p[0]` means `samples[1]` and `p[1]` means `samples[2]`.
+
+For a closer look at how the CPU reads these bytes, see [Memory addressing and alignment](/c-and-cpp/memory-addressing/).
+
+## Passing an array to a function
+
+A function that receives a pointer doesn’t automatically know how many readings it can use. The caller usually passes that information separately.
+
+```c
+#include <stddef.h>
+
+size_t count = sizeof samples / sizeof samples[0];
+```
+
+Here `sizeof samples` gives the size of the entire array in bytes. Dividing eight bytes by two bytes per reading gives four readings. This works where `samples` is still an array. Inside a function declared as `void process(uint16_t samples[])`, the parameter is a pointer. There, `sizeof samples` gives the size of that pointer.
+
+A few checks matter before you use a pointer.
+
+- **Is it initialized?** If a pointer has no target yet, initialize it to `NULL`. Only dereference it once it points to a valid object.
+- **Is the element in bounds?** You may form a pointer just past the last element to mark the end of a loop. You can’t read or write through it.
+- **Is the object still alive?** A local array declared inside a function normally stops existing when the function returns. Returning its address doesn’t keep it alive.
+
+## Firmware examples
+
+### Average four voltage readings
+
+An analog-to-digital converter (ADC) turns a voltage into a number. Assume the driver has already converted the ADC readings to millivolts. Once the buffer is full, we can pass it to a function that calculates the average.
+
+```c
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+bool average_mv(const uint16_t *samples, size_t count, uint16_t *out)
+{
+    if (samples == NULL || out == NULL || count == 0 || count > 4) {
+        return false;
+    }
+
+    uint32_t sum = 0;
+    for (size_t i = 0; i < count; ++i) {
+        sum += samples[i];
+    }
+
+    *out = (uint16_t)(sum / count);
+    return true;
+}
+```
+
+The battery monitor keeps up to four readings. We use a 32-bit sum because even two large 16-bit readings can overflow a 16-bit total. Integer division drops any fractional part.
+
+```c
+uint16_t samples[4] = {3300, 3296, 3304, 3300};
+size_t count = sizeof samples / sizeof samples[0];
+uint16_t average;
+
+if (average_mv(samples, count, &average)) {
+    // average now holds 3300 mV
+}
+```
+
+The two pointers serve different purposes. `const uint16_t *samples` lets the function read the caller’s array without changing it through that pointer. `&average` gives the function a place to write the result. Returning `true` or `false` tells the caller whether the result is valid.
+
+### Read a measurement from a UART buffer
+
+A UART is a serial interface that receives bytes. Imagine a sensor sends a three-byte message. The first byte identifies the sensor. The next two contain its reading, with the low byte first.
+
+| Index | Byte | Meaning |
+| --- | --- | --- |
+| 0 | `0x07` | Sensor ID 7 |
+| 1 | `0xE4` | Low byte of the reading |
+| 2 | `0x0C` | High byte of the reading |
+
+The receive buffer might have room for 64 bytes even though only two have arrived. Pass the number of bytes actually received. Otherwise the function could read a byte left over from an earlier message.
+
+```c
+bool decode_mv(const uint8_t *rx, size_t received, uint16_t *out)
+{
+    if (rx == NULL || out == NULL || received < 3) {
+        return false;
+    }
+
+    *out = (uint16_t)(((uint16_t)rx[2] << 8) | rx[1]);
+    return true;
+}
+```
+
+Shifting `0x0C` left by eight bits gives `0x0C00`. Combining it with `0xE4` gives `0x0CE4`, or 3300 mV. Reading the two bytes individually also avoids assuming that `&rx[1]` is aligned for a 16-bit read.
+
+### Keep a buffer alive during a transfer
+
+Some drivers use direct memory access (DMA) to move bytes between RAM and a peripheral while the CPU does other work. A driver might save a pointer to your transmit buffer and return before the hardware has finished reading it.
+
+If you build a message in a local array and return from the function, the next function call might reuse that memory. The receiver could get a mixture of the original message and unrelated bytes.
+
+One option is to give the driver a dedicated buffer that lives for the lifetime of the program. Mark it busy when the transfer starts. Wait for the driver to report completion before filling it again. Declaring the array `static` keeps it alive, but you still have to control when it gets reused.
+
+## Common interview questions
+
+For the first few questions, assume `uint16_t a[4] = {10, 20, 30, 40};` and `uint16_t *p = a;`. Start fresh for each question. Assume eight-bit bytes and four-byte pointers.
+
+### 1. What’s the difference between an array and a pointer?
+
+<details>
+<summary>Show answer</summary>
+
+The array `a` contains four integers. The variable `p` holds an address. You can change `p` to point at a different element. You can’t assign a new address to `a`. Here `sizeof a` is 8 bytes and `sizeof p` is 4 bytes. On another target the pointer size may differ.
+
+</details>
+
+### 2. How do `a`, `&a[0]` and `&a` differ?
+
+<details>
+<summary>Show answer</summary>
+
+In an expression like `a + 1`, `a` converts to `&a[0]`, a pointer to one element. `&a` points to the entire array and has type `uint16_t (*)[4]`. Both start at the same address, but `a + 1` advances two bytes and `&a + 1` advances eight bytes, just past the whole array.
+
+</details>
+
+### 3. What do `*p++`, `(*p)++` and `*++p` do?
+
+<details>
+<summary>Show answer</summary>
+
+- `*p++` means `*(p++)`. It yields 10 and advances `p` to the second element.
+- `(*p)++` yields 10 and changes the first element to 11. The pointer stays put.
+- `*++p` advances `p` first, then reads 20.
+
+</details>
+
+### 4. Can you use sizeof to find the array length inside a function?
+
+<details>
+<summary>Show answer</summary>
+
+An array parameter such as `uint16_t a[4]` is adjusted to a pointer parameter. The 4 doesn’t travel with the pointer. Calculate the element count where the array is declared and pass it to the function. If you only want to process the last two elements, pass `&a[2]` with a count of 2.
+
+</details>
+
+### 5. What’s the difference between a pointer to const and a const pointer?
+
+<details>
+<summary>Show answer</summary>
+
+With `const uint16_t *p = a;` you may move `p`, but you can’t assign through `*p`. With `uint16_t *const p = a;` the pointer stays at the first element, but you may change that element through `*p`.
+
+</details>
+
+### 6. Can you return a pointer to a local array?
+
+<details>
+<summary>Show answer</summary>
+
+An ordinary local array has automatic storage duration. Its lifetime ends when the function returns. A common solution is to have the caller supply a buffer and its capacity. A static local array also survives the return, but subsequent calls share that storage.
+
+</details>
+
+### 7. Reverse an array in place without using a second array.
+
+<details>
+<summary>Show approach and C solution</summary>
+
+Swap the first element with the last, then move inward. The caller supplies a valid array with `count` elements. An empty array requires no work.
+
+```c
+void reverse(uint16_t *a, size_t count)
+{
+    for (size_t i = 0; i < count / 2; ++i) {
+        size_t j = count - 1 - i;
+        uint16_t tmp = a[i];
+        a[i] = a[j];
+        a[j] = tmp;
+    }
+}
+```
+
+For four elements the swaps are 0 with 3, then 1 with 2. With an odd count the middle element stays in place. For zero or one element the loop never runs. The function takes linear time and constant extra space.
+
+</details>
+
+### 8. A UART buffer has room for 64 bytes. Is it safe to read a two-byte field at offset 3?
+
+<details>
+<summary>Show answer</summary>
+
+First ask how many bytes have arrived. The field needs indices 3 and 4, so the message must contain at least five bytes. Then check the protocol’s byte order. The address at offset 3 might be misaligned for a 16-bit pointer, so decoding from two individual bytes is a straightforward option.
+
+</details>
+
+### 9. Why might a DMA transfer send the wrong bytes even when the pointer is valid?
+
+<details>
+<summary>Show answer</summary>
+
+The program might have overwritten the buffer while DMA was still reading it. Check when the driver takes ownership, when it signals completion, and which code writes to the buffer in between. If new data must be prepared during the transfer, use a second buffer and swap roles after completion.
+
+</details>

@@ -1,0 +1,68 @@
+---
+const readings = [3300,3296,3304,3300];
+---
+<figure class="sample-demo not-content" aria-label="Pointer to a voltage reading">
+  <div class="cells">
+    {readings.map((value,i) => (
+      <button type="button" data-sample={i} aria-pressed={String(i===1)}>
+        <span>samples[{i}]</span>
+        <b>{value}</b>
+        <small>0x2000000{i*2}</small>
+      </button>
+    ))}
+  </div>
+  <div class="actions">
+    <button type="button" data-next>p++</button>
+    <button type="button" data-write>*p = 3298</button>
+    <button type="button" data-reset>Reset</button>
+  </div>
+  <output aria-live="polite">p = &amp;samples[1] = 0x20000002. Reading *p gives 3296 mV.</output>
+  <figcaption>Each box occupies two bytes. The address under the reading is the first byte of that element.</figcaption>
+</figure>
+<script>
+  const lab = document.querySelector('.sample-demo');
+  if (lab) {
+    const cells = [...lab.querySelectorAll<HTMLButtonElement>('[data-sample]')];
+    const values = cells.map(cell => cell.querySelector('b')!);
+    const original = values.map(b => b.textContent!);
+    const result = lab.querySelector('output')!;
+    const next = lab.querySelector<HTMLButtonElement>('[data-next]')!;
+    let index = 1;
+    function render(message = '') {
+      cells.forEach((cell,i) => cell.setAttribute('aria-pressed',String(i === index)));
+      const address = cells[index].querySelector('small')!.textContent;
+      next.disabled = index === cells.length - 1;
+      result.textContent = message + 'p = &samples[' + index + '] = ' + address +
+        '. Reading *p gives ' + values[index].textContent + ' mV.' +
+        (next.disabled ? ' This is the last element.' : '');
+    }
+    cells.forEach((cell,i) => cell.addEventListener('click', () => { index = i; render(); }));
+    next.addEventListener('click', () => { if (index < cells.length - 1) index++; render(); });
+    lab.querySelector('[data-write]')!.addEventListener('click', () => {
+      values[index].textContent = '3298';
+      render('Wrote 3298 to samples[' + index + ']. ');
+    });
+    lab.querySelector('[data-reset]')!.addEventListener('click', () => {
+      values.forEach((b,i) => b.textContent = original[i]);
+      index = 1;
+      render();
+    });
+    render();
+  }
+</script>
+<style>
+  .sample-demo {container-type:inline-size;background:#f3f8ef;border:1px solid #b8d0bf;border-radius:16px;color:#183e35;padding:clamp(10px,3vw,22px);margin:1.25rem 0}
+  .cells {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  button {font:600 14px monospace;color:inherit;background:white;border:1px solid #8eaf9e;border-radius:9px;min-height:44px;padding:8px 12px;cursor:pointer}
+  .cells button {display:grid;gap:8px;padding:12px 0;font-size:13px}
+  small {font-size:12px}
+  b {font-size:22px}
+  button[aria-pressed=true] {background:#ffe2a0;border-color:#9c601f;color:#533007;box-shadow:inset 0 0 0 1px #9c601f}
+  button:focus-visible,button:enabled:hover {outline:2px solid #12604b;outline-offset:2px}
+  .actions {display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+  .actions button:not(:last-child) {background:#164c40;color:white}
+  .actions button:disabled {opacity:.45;cursor:default}
+  output {display:block;overflow-wrap:anywhere;font:600 14px/1.65 monospace}
+  .sample-demo figcaption {color:#3d5b50;font-size:14px;margin-top:8px}
+  @container(max-width:465px) {.cells {grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>

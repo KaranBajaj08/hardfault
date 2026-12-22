@@ -11,8 +11,10 @@ int main(void) {
     int result = twice(3);
 #if __STDC_HOSTED__
     printf("Result: %d\\n", result);
-#endif
     return 0;
+#else
+    return result;
+#endif
 }`;
 ---
 <section class="live-c not-content" aria-label="Live C playground">
@@ -22,14 +24,14 @@ int main(void) {
     <label>Optimization <select><option>-O0</option><option>-O1</option><option>-O2</option><option>-Os</option></select></label>
     <button data-reset>Reset example</button>
   </div>
-  <textarea id="c-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="privacy" maxlength="32000" rows="16">{program}</textarea>
+  <textarea id="c-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="privacy" maxlength="32000" rows="18">{program}</textarea>
   <p id="privacy">Both buttons send your code to <a href="https://godbolt.org/" target="_blank" rel="noopener noreferrer">Compiler Explorer (Godbolt)</a>. Use practice code only. Keep private code and credentials out of the editor.</p>
   <div class="actions">
     <button data-run>▶ Run C</button>
     <button data-arm>Compile for Cortex-M4</button>
     <button data-stop hidden>Cancel</button>
   </div>
-  <p class="hint">Run C uses x86-64 Linux. Cortex-M4 produces assembly only. The <code>#if</code> lines leave out printing on the microcontroller, where this example has no console.</p>
+  <p class="hint">Run C uses x86-64 Linux. Cortex-M4 produces assembly only. The <code>#if</code> lines leave out printing on the microcontroller, where this example has no console. The Arm version returns the result instead.</p>
   <div class="bar"><strong>Output</strong><span role="status">Ready</span></div>
   <pre tabindex="0" aria-label="Compiler and program output">Run or compile your code to see the result.</pre>
   <details hidden><summary>Assembly</summary><pre tabindex="0" aria-label="Generated assembly"></pre></details>
@@ -39,7 +41,7 @@ int main(void) {
   type Row = {text:string};
   type Compiler = {name:string;id:string;supportsExecute?:boolean};
   type Output = {code:number;stdout?:Row[];stderr?:Row[];asm?:Row[];didExecute?:boolean;buildResult?:Output;execResult?:Output};
-  const lines = (rows?:Row[]) => rows?.map(row => row.text).join('\n').slice(0,60000) || '';
+  const lines = (rows?:Row[]) => rows?.map(row => row.text.replace(/\x1b\[[0-9;]*[a-zA-Z]/g,'')).join('\n').slice(0,60000) || '';
   const diagnostics = (r?:Output) => [lines(r?.stdout),lines(r?.stderr)].filter(Boolean).join('\n');
   const root = document.querySelector<HTMLElement>('.live-c')!;
   const editor = root.querySelector('textarea')!;
@@ -85,7 +87,7 @@ int main(void) {
       const candidates=list.filter(c=>m4?/^cclang\d+$/.test(c.id):/^cg\d+$/.test(c.id)&&c.supportsExecute!==false);
       const compiler=candidates.find(c=>c.id===(m4?'cclang1810':'cg132')) || candidates.sort((a,b)=>b.name.localeCompare(a.name,'en',{numeric:true}))[0];
       if(!compiler) throw new Error('No compatible compiler is available on Godbolt right now.');
-      const flags='-std=c11 -Wall -Wextra '+opt.value+(m4?' --target=arm-none-eabi -mcpu=cortex-m4 -mthumb -ffreestanding':'');
+      const flags='-std=c11 -Wall -Wextra '+opt.value+(m4?' --target=arm-none-eabi -mcpu=cortex-m4 -mthumb -ffreestanding -Qunused-arguments':'');
       const r:Output=await request('compiler/'+compiler.id+'/compile',{
         source:editor.value,lang:'c',allowStoreCodeDebug:false,
         options:{userArguments:flags,compilerOptions:{skipAsm:false,executorRequest:false},
@@ -94,7 +96,7 @@ int main(void) {
       });
       if(signal.aborted) return;
       const exec=r.execResult;
-      const log=[diagnostics(r),diagnostics(exec?.buildResult)].filter(Boolean).join('\n');
+      const log=[...new Set([diagnostics(r),diagnostics(exec?.buildResult)].filter(Boolean))].join('\n');
       const failed=r.code!==0 || (exec?.buildResult && exec.buildResult.code!==0);
       const state=failed?'Build failed':m4?'Compiled':!exec || exec.didExecute===false?'Did not run':'Exit code '+exec.code;
       status.textContent=(m4?'Cortex-M4':compiler.name)+' · '+opt.value+' · '+state;

@@ -1,9 +1,14 @@
 ---
 import groups from './hardfault-topics.json';
 
-const lesson = '/c-and-cpp/bit-manipulation/';
 const lab = '/c-and-cpp/compiler-playground/';
-const addressing = '/c-and-cpp/memory-addressing/';
+const destinations: Partial<Record<string, string>> = {
+  bits: '/c-and-cpp/bit-manipulation/',
+  arrays: '/c-and-cpp/arrays-and-pointers/',
+  addressing: '/c-and-cpp/memory-addressing/',
+  'compile-c': lab,
+  layout: lab + '#memory',
+};
 const branches = [
   { key: 'c', label: 'C foundations', hint: 'Strings, lists, trees', mark: '{ }' },
   { key: 'hardware', label: 'Memory & hardware', hint: 'Stack, registers, timers', mark: '▤' },
@@ -44,11 +49,17 @@ const status = (id: string) => (id === 'bits' || id === 'arrays') ? 'Read now' :
                 <ul class="map-leaves">
                   {branch.topics.map(t => (
                     <li>
-                      <button class="map-node" type="button" data-map-topic={t.id} aria-haspopup="dialog">
-                        <span>{t.title}</span>
-                        <span class:list={['node-tag', { live: status(t.id) !== 'Planned' }]}>{status(t.id) !== 'Planned' ? status(t.id) : ''}</span>
-                        <span class="study-mark" aria-label="Studied" hidden>✓</span>
-                      </button>
+                      {destinations[t.id] ? (
+                        <a class="map-node" href={destinations[t.id]}>
+                          <span>{t.title}</span>
+                          <span class="node-tag live">{status(t.id)}</span>
+                        </a>
+                      ) : (
+                        <button class="map-node" type="button" data-map-topic={t.id} aria-haspopup="dialog">
+                          <span>{t.title}</span>
+                          {status(t.id) !== 'Planned' && <span class="node-tag live">{status(t.id)}</span>}
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -79,7 +90,11 @@ const status = (id: string) => (id === 'bits' || id === 'arrays') ? 'Read now' :
       {catalog.map(b => (
         <section class="track" id={`track-${b.key}`} data-group={b.key} aria-label={b.label}>
           <h3>{b.label}</h3>
-          {b.topics.map(t => (
+          {b.topics.map(t => destinations[t.id] ? (
+            <a class="topic-link" id={t.id} href={destinations[t.id]}>
+              <span>{t.title}</span><span class="status available">{status(t.id)}</span>
+            </a>
+          ) : (
             <details id={t.id}>
               <summary><span>{t.title}</span><span class:list={['status', { available: status(t.id) !== 'Planned' }]}>{status(t.id)}</span></summary>
               <div class="detail">
@@ -91,13 +106,7 @@ const status = (id: string) => (id === 'bits' || id === 'arrays') ? 'Read now' :
                     <li><strong>UART:</strong> UART works well for links such as a debug console or GPS module. There’s no shared clock, so both ends use the same baud rate and frame format.</li>
                   </ul>
                 )}
-                {t.prereqs.length > 0 && <p>Related topics: {t.prereqs.map((dep, i) => <>{i ? ', ' : ''}<a href={`#${dep.id}`}>{dep.title}</a></>)}</p>}
-                {t.id === 'compile-c' && <a class="lesson" href={lab}>Open compiler playground →</a>}
-                {t.id === 'addressing' && <a class="lesson" href={addressing}>Open the byte grid →</a>}
-                {t.id === 'layout' && <a class="lesson" href={lab + '#memory'}>Explore the memory layout →</a>}
-                {t.id === 'arrays' && <a class="lesson" href="/c-and-cpp/arrays-and-pointers/">Open lesson →</a>}
-                {t.id === 'bits' && <a class="lesson" href={lesson}>Open lesson →</a>}
-                <label><input type="checkbox" data-studied={t.id} /> Mark as studied</label>
+                {t.prereqs.length > 0 && <p>Related topics: {t.prereqs.map((dep, i) => <>{i ? ', ' : ''}<a href={destinations[dep.id] ?? `#${dep.id}`}>{dep.title}</a></>)}</p>}
               </div>
             </details>
           ))}
@@ -114,23 +123,7 @@ const status = (id: string) => (id === 'bits' || id === 'arrays') ? 'Read now' :
     const filters = [...root.querySelectorAll<HTMLButtonElement>('[data-track]')];
     const dialog = root.querySelector<HTMLDialogElement>('.topic-dialog')!;
     const body = dialog.querySelector<HTMLElement>('[data-dialog-body]')!;
-    const key = 'hardfault-roadmap-v1';
-    let studied: Record<string, boolean> = {};
-    try { studied = JSON.parse(localStorage.getItem(key) ?? '{}') ?? {}; } catch {}
     let opener: HTMLButtonElement | null = null;
-    function updateProgress() {
-      root!.querySelectorAll<HTMLInputElement>('[data-studied]').forEach(box => { box.checked = studied[box.dataset.studied!] === true; });
-      root!.querySelectorAll<HTMLButtonElement>('.map-node').forEach(node => {
-        node.querySelector<HTMLElement>('.study-mark')!.hidden = studied[node.dataset.mapTopic!] !== true;
-      });
-    }
-    updateProgress();
-    root.addEventListener('change', e => {
-      if (!(e.target instanceof HTMLInputElement) || !e.target.dataset.studied) return;
-      studied[e.target.dataset.studied] = e.target.checked;
-      try { localStorage.setItem(key, JSON.stringify(studied)); } catch {}
-      updateProgress();
-    });
     function selectTrack(track: string) {
       sections.forEach(section => { section.hidden = track !== 'all' && track !== section.dataset.group; });
       filters.forEach(filter => filter.setAttribute('aria-pressed', String(track === filter.dataset.track)));
@@ -156,7 +149,6 @@ const status = (id: string) => (id === 'bits' || id === 'arrays') ? 'Read now' :
       dialog.querySelector('[data-dialog-track]')!.textContent = detail.closest('.track')?.querySelector('h3')?.textContent ?? '';
       dialog.querySelector('[data-dialog-status]')!.textContent = detail.querySelector('.status')!.textContent;
       body.replaceChildren(desc.cloneNode(true));
-      updateProgress();
       if (!dialog.open) dialog.showModal();
       dialog.querySelector<HTMLButtonElement>('.close-topic')?.focus({ preventScroll: true });
     }
@@ -217,8 +209,6 @@ const status = (id: string) => (id === 'bits' || id === 'arrays') ? 'Read now' :
   .map-node { width:100%; display:flex; align-items:center; justify-content:flex-start; gap:5px; min-height:42px; padding:6px 7px; background:#fff; border:1px solid var(--edge); border-radius:8px; text-align:start; font-size:13px; font-weight:630; line-height:1.26; }
   .map-node:hover,.map-node:focus-visible { background:var(--wash); border-color:var(--twig); }
   .node-tag.live { margin-inline-start:auto; flex:none; color:#185538; background:#e3efe0; border-radius:5px; padding:3px 5px; font-size:10px; }
-  .node-tag:empty { display:none; }
-  .study-mark { color:#176545; margin-inline-start:auto; }
   .map-foot { margin-top:14px!important; font-size:12px; }
   .topic-dialog { box-sizing:border-box; width:calc(100% - 28px); max-width:33rem; max-height:80dvh; overflow:auto; background:#fffdf6; border:1px solid #a9bca6; border-radius:16px; padding:23px; color:var(--ink); box-shadow:0 20px 80px #142d2966; }
   .topic-dialog::backdrop { background:#12262199; }
@@ -247,21 +237,21 @@ const status = (id: string) => (id === 'bits' || id === 'arrays') ? 'Read now' :
   .filters button { border:1px solid #a4ad99; border-radius:30px; background:transparent; padding:6px 12px; font-size:13px; }
   .filters button[aria-pressed="true"] { background:#214e3e; color:white; border-color:#214e3e; }
   .catalog { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start; }
-  .track { scroll-margin-top:5rem; }\n  .track[hidden] { display:none; }
+  .track { scroll-margin-top:5rem; }
+  .track[hidden] { display:none; }
   .catalog:has(.track[hidden]) { grid-template-columns:1fr; }
   .track h3 { margin:7px 0; color:var(--green); font-size:15px; }
-  details { border-top:1px solid #dbe1d3; }
-  summary { display:grid; align-items:center; grid-template-columns:1fr auto; gap:6px; color:var(--ink); cursor:pointer; list-style:none; min-height:43px; font-size:14px; font-weight:650; }
+  a.map-node,.topic-link { color:var(--ink); text-decoration:none; }
+  .topic-link:is(:hover,:focus-visible) { background:var(--wash); }
+  details,.topic-link { border-top:1px solid #dbe1d3; }
+  summary,.topic-link { display:grid; align-items:center; grid-template-columns:1fr auto; gap:6px; color:var(--ink); cursor:pointer; list-style:none; min-height:43px; font-size:14px; font-weight:650; }
   summary::-webkit-details-marker { display:none; }
   .status { color:#4f5b50; font-size:11px; font-weight:700; background:#eeefe6; border-radius:20px; padding:1px 8px; white-space:nowrap; }
   .status.available { color:#135839; background:#dcefdc; }
   .detail { padding:0 0 12px; }
   .protocol-guide { list-style:disc; padding-inline-start:1.25rem; margin:8px 0; font-size:14px; color:var(--quiet); }
   .protocol-guide li + li { margin-top:6px; }
-  .detail label { display:block; margin-top:5px; font-size:12px; cursor:pointer; }
-  .detail input { accent-color:var(--green); }
   .detail a { color:var(--green); text-decoration:underline; }
-  .lesson { display:inline-block; margin-top:5px; font-weight:700; }
   :focus-visible { outline:2px solid #176545; outline-offset:3px; }
 
   @media(max-width:620px) {

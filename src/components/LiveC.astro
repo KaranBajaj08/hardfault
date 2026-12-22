@@ -1,0 +1,139 @@
+---
+const program = `#if __STDC_HOSTED__
+#include <stdio.h>
+#endif
+
+int twice(int x) {
+    return x * 2;
+}
+
+int main(void) {
+    int result = twice(3);
+#if __STDC_HOSTED__
+    printf("Result: %d\\n", result);
+#endif
+    return 0;
+}`;
+---
+<section class="live-c not-content" aria-label="Live C playground">
+  <p>Change <code>twice(3)</code> to <code>twice(7)</code> and select <strong>Run C</strong>. Look for <code>Result: 14</code> in the output.</p>
+  <div class="bar">
+    <label for="c-editor">main.c</label>
+    <label>Optimization <select><option>-O0</option><option>-O1</option><option>-O2</option><option>-Os</option></select></label>
+    <button data-reset>Reset example</button>
+  </div>
+  <textarea id="c-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="privacy" maxlength="32000" rows="16">{program}</textarea>
+  <p id="privacy">Both buttons send your code to <a href="https://godbolt.org/" target="_blank" rel="noopener noreferrer">Compiler Explorer (Godbolt)</a>. Use practice code only. Keep private code and credentials out of the editor.</p>
+  <div class="actions">
+    <button data-run>▶ Run C</button>
+    <button data-arm>Compile for Cortex-M4</button>
+    <button data-stop hidden>Cancel</button>
+  </div>
+  <p class="hint">Run C uses x86-64 Linux. Cortex-M4 produces assembly only. The <code>#if</code> lines leave out printing on the microcontroller, where this example has no console.</p>
+  <div class="bar"><strong>Output</strong><span role="status">Ready</span></div>
+  <pre tabindex="0" aria-label="Compiler and program output">Run or compile your code to see the result.</pre>
+  <details hidden><summary>Assembly</summary><pre tabindex="0" aria-label="Generated assembly"></pre></details>
+  <noscript>Enable JavaScript to use the live compiler.</noscript>
+</section>
+<script>
+  type Row = {text:string};
+  type Compiler = {name:string;id:string;supportsExecute?:boolean};
+  type Output = {code:number;stdout?:Row[];stderr?:Row[];asm?:Row[];didExecute?:boolean;buildResult?:Output;execResult?:Output};
+  const lines = (rows?:Row[]) => rows?.map(row => row.text).join('\n').slice(0,60000) || '';
+  const diagnostics = (r?:Output) => [lines(r?.stdout),lines(r?.stderr)].filter(Boolean).join('\n');
+  const root = document.querySelector<HTMLElement>('.live-c')!;
+  const editor = root.querySelector('textarea')!;
+  const opt = root.querySelector('select')!;
+  const [reset,run,arm,stop] = root.querySelectorAll('button');
+  const [output,asm] = root.querySelectorAll('pre');
+  const status = root.querySelector('[role=status]')!;
+  const details = root.querySelector('details')!;
+  let controller:AbortController | undefined;
+  let list:Compiler[] | undefined;
+  function clear(){
+    controller?.abort();
+    status.textContent='Ready';
+    output.textContent='Run or compile your code to see the result.';
+    details.hidden=true;
+    asm.textContent='';
+  }
+  editor.oninput=clear;
+  opt.onchange=clear;
+  reset.onclick=()=>{editor.value=editor.defaultValue;opt.selectedIndex=0;clear()};
+  stop.onclick=()=>{clear();status.textContent='Cancelled'};
+  async function compile(m4:boolean){
+    if(controller || !editor.value.trim()) return;
+    clear();
+    controller=new AbortController();
+    const {signal}=controller;
+    const timeout=setTimeout(()=>controller?.abort('timeout'),30000);
+    run.disabled=arm.disabled=true;
+    stop.hidden=false;
+    status.textContent=m4?'Compiling…':'Compiling and running…';
+    output.textContent='Waiting for Godbolt…';
+    async function request(path:string,data?:unknown){
+      const res=await fetch('https://godbolt.org/api/'+path,{
+        method:data?'POST':'GET',signal,credentials:'omit',referrerPolicy:'no-referrer',
+        headers:{Accept:'application/json',...(data?{'Content-Type':'application/json'}:{})},
+        body:data?JSON.stringify(data):undefined
+      });
+      if(!res.ok) throw new Error(res.status===429?'Godbolt is busy. Try again in a minute.':'Godbolt returned HTTP '+res.status+'. Please try again.');
+      return res.json();
+    }
+    try {
+      list ??= await request('compilers/c?fields=id,name,supportsExecute') as Compiler[];
+      const candidates=list.filter(c=>m4?/^cclang\d+$/.test(c.id):/^cg\d+$/.test(c.id)&&c.supportsExecute!==false);
+      const compiler=candidates.find(c=>c.id===(m4?'cclang1810':'cg132')) || candidates.sort((a,b)=>b.name.localeCompare(a.name,'en',{numeric:true}))[0];
+      if(!compiler) throw new Error('No compatible compiler is available on Godbolt right now.');
+      const flags='-std=c11 -Wall -Wextra '+opt.value+(m4?' --target=arm-none-eabi -mcpu=cortex-m4 -mthumb -ffreestanding':'');
+      const r:Output=await request('compiler/'+compiler.id+'/compile',{
+        source:editor.value,lang:'c',allowStoreCodeDebug:false,
+        options:{userArguments:flags,compilerOptions:{skipAsm:false,executorRequest:false},
+          filters:{execute:!m4,binary:false,commentOnly:true,directives:true,labels:true,intel:!m4,trim:true},
+          executeParameters:{args:[],stdin:''},tools:[],libraries:[]}
+      });
+      if(signal.aborted) return;
+      const exec=r.execResult;
+      const log=[diagnostics(r),diagnostics(exec?.buildResult)].filter(Boolean).join('\n');
+      const failed=r.code!==0 || (exec?.buildResult && exec.buildResult.code!==0);
+      const state=failed?'Build failed':m4?'Compiled':!exec || exec.didExecute===false?'Did not run':'Exit code '+exec.code;
+      status.textContent=(m4?'Cortex-M4':compiler.name)+' · '+opt.value+' · '+state;
+      output.textContent=[exec && diagnostics(exec),log].filter(Boolean).join('\n') ||
+        (failed?'No diagnostics returned.':m4?'Assembly is shown below.':!exec||exec.didExecute===false?'Godbolt did not run this program. Check that it defines main.':'The program printed nothing.');
+      if(r.code===0 && r.asm?.length){
+        asm.textContent=lines(r.asm);
+        details.querySelector('summary')!.textContent=(m4?'Cortex-M4':'x86-64')+' assembly · '+compiler.name;
+        details.hidden=false;
+        details.open=m4;
+      }
+    } catch(e){
+      if(signal.aborted && signal.reason!=='timeout') return;
+      status.textContent='Request failed';
+      output.textContent=signal.aborted?'Godbolt timed out. Try again.':e instanceof Error && !(e instanceof TypeError || e instanceof SyntaxError)?e.message:'Could not reach Godbolt. Check your connection or try the example on godbolt.org.';
+    } finally {
+      clearTimeout(timeout); controller=undefined;
+      run.disabled=arm.disabled=false;
+      stop.hidden=true;
+    }
+  }
+  run.onclick=()=>compile(false);
+  arm.onclick=()=>compile(true);
+</script>
+<style>
+.live-c{padding:clamp(12px,3vw,24px);border:1px solid var(--sl-color-gray-5);border-radius:16px}
+.live-c p{margin:0 0 1rem;line-height:1.55}
+.live-c .hint,.live-c #privacy{font-size:.88rem;margin:.8rem 0}
+.bar,.actions{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;font-size:.88rem}
+.bar{background:#e3edde;color:#15382e;border-radius:10px 10px 0 0;padding:.55rem .8rem}
+.bar>:first-child{margin-right:auto;font-weight:700}
+button,select{font:inherit;border-radius:7px;cursor:pointer;padding:.35rem .6rem;border:1px solid #82a395;background:#fffdf8;color:#154635}
+.actions button{font-weight:600;padding:.6rem .9rem}
+[data-run]{background:#15583f;color:white}
+button:hover{box-shadow:0 0 0 2px #75ae96}
+button:disabled{opacity:.6;cursor:wait}
+.live-c textarea,.live-c pre{display:block;box-sizing:border-box;width:100%;margin:0;background:#132e27;color:#edfff3;border:none;border-radius:0 0 10px 10px;padding:14px;font:14px/1.55 ui-monospace,monospace;tab-size:4;overflow:auto;max-height:32rem}
+.live-c textarea{resize:vertical;min-height:12rem;white-space:pre}
+.live-c pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.live-c summary{cursor:pointer;margin-top:.8rem;font-weight:600}
+.live-c :focus-visible{outline:3px solid #47aa8c;outline-offset:2px}
+</style>

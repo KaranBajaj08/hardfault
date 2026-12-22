@@ -1,8 +1,15 @@
 ---
 title: Compiler playground
-description: C source, intermediate files, and a linked ELF from a two-file Cortex-M4 build.
+description: Run C with Compiler Explorer, compare x86-64 and Cortex-M4 assembly, and explore a saved two-file firmware build.
 ---
 
+import LiveC from '../../../components/LiveC.astro';
 import CompilerPlayground from '../../../components/CompilerPlayground.astro';
+
+<LiveC />
+
+## Follow a saved Cortex-M4 build
+
+This example splits `main` and `twice` into separate files. The build stages and memory addresses below use those saved files and stay the same when you edit the program above.
 
 <CompilerPlayground />

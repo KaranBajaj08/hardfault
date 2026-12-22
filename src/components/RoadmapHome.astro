@@ -23,7 +23,7 @@ const tracks = [
   { key: 'tools', label: 'Interactive tools', mark: '↗' },
 ];
 const catalog = tracks.map((track, i) => ({ ...track, topics: groups[i] }));
-const lanes = [['tools', 'c', 'labs'], ['hardware', 'cortex-m', 'assembly'], ['os', 'protocols']];
+const lanes = [['c', 'labs'], ['hardware', 'cortex-m', 'assembly'], ['os', 'protocols', 'tools']];
 const symbols = ['{ }', '▤', '⇄'];
 const total = groups.flat().length;
 const status = (id: string) => (id === 'bits' || id === 'arrays') ? 'Read now' : id === 'choose-protocol' ? 'Quick guide' : (id === 'compile-c' || id === 'addressing' || id === 'layout') ? 'Interactive' : 'Planned';

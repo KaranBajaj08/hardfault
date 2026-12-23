@@ -1,0 +1,400 @@
+---
+title: Pointer arithmetic in C
+description: Move a pointer through an array, see what changes in memory, and use the same idea to read a message one byte at a time.
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+import PointerWalk from '../../../components/PointerWalk.astro';
+import LiveC from '../../../components/LiveC.astro';
+
+Suppose you have four readings in an array. You’ve just read the first one, **10**, and you want to read the next one, **20**.
+
+```c
+uint32_t arr[] = {10, 20, 30, 40};
+uint32_t *ptr = &arr[0];
+
+uint32_t first = *ptr;   // 10
+ptr++;
+uint32_t second = *ptr;  // 20
+```
+
+The line `ptr++` moves us to the next reading. Let’s look at what happens to the address in `ptr`.
+
+## Moving to the next reading
+
+`ptr` holds an address. `*ptr` gives you the value stored there. If those two look unfamiliar, [Arrays and pointers](/c-and-cpp/arrays-and-pointers/) walks through them with a battery monitor.
+
+Let’s say the first reading starts at address `0x2000`. The `0x` means the address is written in hexadecimal (base 16). Each address identifies one byte. On this microcontroller, a `uint32_t` takes four bytes.
+
+So the first reading uses `0x2000`, `0x2001`, `0x2002` and `0x2003`. The first byte of the **next reading** is at `0x2004`. That’s where `ptr++` takes us. All four readings stay the same.
+
+Adding or subtracting a number to move between elements is called **pointer arithmetic**. C counts the steps in elements. The type that `ptr` points to tells the compiler how many bytes each step covers.
+
+<ChipNote kind="try">
+
+Select `ptr++` once. Watch the address change from `0x2000` to `0x2004`. Now choose `uint8_t *` and try the same step. Changing the type starts a fresh array.
+
+</ChipNote>
+
+<PointerWalk mode="walk" />
+
+With `uint8_t *`, one step takes you to `0x2001`. With `uint16_t *`, it takes you to `0x2002`. To go back one element, use `ptr--`.
+
+<ChipNote kind="fact">
+
+On a typical 32-bit microcontroller, both of those pointers take four bytes to store. Their steps differ because the values they point to have different sizes. In C, `sizeof ptr` tells you the size of the pointer and `sizeof *ptr` tells you the size of one element, in bytes.
+
+</ChipNote>
+
+## Looking ahead without moving
+
+Go back to the original four readings. Suppose you want to see the third reading while keeping your place at the first.
+
+```c
+uint32_t *ptr = arr;           // Points to arr[0]
+uint32_t *next = ptr + 2;      // Points to arr[2]
+
+uint32_t a = *ptr;             // 10
+uint32_t b = *next;            // 30
+```
+
+`ptr + 2` calculates an address two elements ahead. We saved it in `next`, so `ptr` still points to the first reading. To move `ptr` itself, write `ptr = ptr + 2;` or, for short, `ptr += 2;`.
+
+You can also read that third value directly. These two lines do the same thing.
+
+```c
+uint32_t a = *(ptr + 2);
+uint32_t b = ptr[2];
+```
+
+The number inside the brackets counts from **where the pointer is now**. Let’s move it to the middle of the array.
+
+```c
+ptr = &arr[2];  // Points to 30
+
+uint32_t previous = ptr[-1];  // 20
+uint32_t current  = ptr[0];   // 30
+uint32_t following = ptr[1];  // 40
+```
+
+Here `ptr[-1]` means “one element back from 30.” It works because we’re still inside the array. Starting at `arr[0]` and going back one would take us outside it.
+
+## What changes when you add ++?
+
+Suppose `ptr` points to the first reading again. Which of these would you use to change 10 to 11?
+
+```c
+ptr++;      // Move to the next reading
+(*ptr)++;   // Increase the reading here by one
+```
+
+Try each line separately, starting at 10. In `(*ptr)++`, the parentheses make it clear that we want to increase the number stored at the current address.
+
+Now suppose we want to **read 10 and then move on**. You’ll often see those two steps written together in firmware.
+
+```c
+uint32_t value = *ptr++;
+```
+
+C reads `*ptr++` as `*(ptr++)`. The expression uses the old address to read 10. By the next line, `ptr` points to 20. You can write the same thing in two lines.
+
+```c
+uint32_t value = *ptr;
+ptr++;
+```
+
+If you write `*++ptr` instead, the pointer moves first, so the value you read is 20.
+
+<PointerWalk mode="compare" />
+
+### Run it in C
+
+Try `*ptr++`, then replace it with `(*ptr)++`. Both give you 10. Check which one changes the first element and which one changes the pointer’s position.
+
+<LiveC program={"#include <stdint.h>\n#if __STDC_HOSTED__\n#include <stdio.h>\n#endif\n\nint main(void) {\n    uint32_t arr[] = {10, 20, 30, 40};\n    uint32_t *ptr = arr;\n    uint32_t value = *ptr++;\n#if __STDC_HOSTED__\n    printf(\"Value used: %u\\n\", (unsigned)value);\n    printf(\"Pointer index: %td\\n\", ptr - arr);\n    printf(\"First element: %u\\n\", (unsigned)arr[0]);\n    return 0;\n#else\n    return (int)value;\n#endif\n}"}><span>Select <strong>Run C</strong> to see the value, the pointer’s position and the first element. Try <code>*++ptr</code> next.</span></LiveC>
+
+## How many readings are left?
+
+Imagine you’ve read 10 and 20. Your pointer is now at 30. How can you tell that there are two readings left?
+
+Keep a second pointer called `end` just past the last reading. We can subtract the current pointer from `end` to count the remaining elements.
+
+```c
+#include <stddef.h>  // ptrdiff_t
+
+uint32_t *ptr = &arr[2];
+uint32_t *end = arr + 4;
+ptrdiff_t left = end - ptr;  // 4 - 2 = 2 readings
+```
+
+`ptrdiff_t` is the signed integer type C uses for the difference between two pointers. Here the addresses are eight bytes apart. Each reading takes four bytes, so the difference is two elements.
+
+| Position | Address | Value | Readings left |
+| --- | --- | --- | --- |
+| `arr + 2` | `0x2008` | 30 | 2 |
+| `arr + 3` | `0x200C` | 40 | 1 |
+| `arr + 4` | `0x2010` | End of array | 0 |
+
+After `0x200C`, another four bytes bring us to `0x2010`.
+
+### Where should the loop stop?
+
+```c
+uint32_t sum = 0;
+const uint32_t *ptr = arr;
+const uint32_t *end = arr + 4;
+
+while (ptr != end) {
+    sum += *ptr;
+    ptr++;
+}
+// sum is 100
+```
+
+After adding 40, we advance once more. Now `ptr == end`, so the loop stops before trying to read a fifth value.
+
+<ChipNote kind="warning">
+
+You can form `arr + 4` and use it as a stopping point. Reading `*(arr + 4)` is invalid. Even calculating `arr + 5` goes too far. C calls this **undefined behavior**, which means you can’t rely on what the program will do. It might seem to work during a test.
+
+</ChipNote>
+
+Only subtract pointers that refer to the same array, including its one-past-the-end position. For example, `&arr[3] - &arr[0]` gives 3 even though the addresses are 12 bytes apart.
+
+## How this comes up in firmware
+
+### Read a UART message
+
+Suppose a sensor sends a message over UART, a serial connection that delivers one byte at a time. The driver stores those bytes in an array called `rx`.
+
+For this example, the first byte is always `0xA5`. The next byte tells us how many data bytes follow. The last byte is a simple check on the data. It should equal the low eight bits of the sum of the data bytes.
+
+<PointerWalk mode="packet" />
+
+Imagine the message still says it contains two data bytes, but only the first three bytes have arrived. We have the start byte, the length and one data byte. We need to wait for one more data byte and the sum.
+
+Here’s how to check that we have enough bytes before moving through the data. The caller passes a valid buffer and the number of bytes actually received.
+
+```c
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+bool message_ok(const uint8_t *rx, size_t received)
+{
+    if (rx == NULL || received < 2) {
+        return false;  // Need the start and length bytes
+    }
+
+    const uint8_t *ptr = rx;
+    if (*ptr++ != 0xA5) {
+        return false;
+    }
+
+    size_t length = *ptr++;
+    if (received - 2 < length + 1) {
+        return false;  // Need all the data and the sum
+    }
+
+    uint8_t sum = 0;
+    for (size_t i = 0; i < length; i++) {
+        sum += *ptr++;
+    }
+    uint8_t expected = *ptr++;
+    return sum == expected;
+}
+```
+
+After reading the length, `ptr` points to the first data byte. Each trip through the loop adds one byte and moves forward. When the loop ends, `ptr` is already pointing at the sum. We read that last byte and compare it with the sum we calculated.
+
+### Copy a buffer one byte at a time
+
+When you copy a buffer, one pointer tells you where to read and another tells you where to write. Here’s a simple version of the idea behind `memcpy`.
+
+```c
+void *copy_bytes(void *dst, const void *src, size_t count)
+{
+    unsigned char *to = dst;
+    const unsigned char *from = src;
+
+    while (count > 0) {
+        *to = *from;
+        to++;
+        from++;
+        count--;
+    }
+    return dst;
+}
+```
+
+An `unsigned char` takes one byte, so both pointers move one byte at a time. The caller must provide enough space in both buffers. For this example, the buffers must be separate. Use `memmove` if the regions overlap.
+
+### Find a hardware register
+
+Suppose a peripheral’s manual lists its status register at **offset 0x04**. That means four bytes from the start of the peripheral. If the base address is `0x40000000`, the status register is at `0x40000004`.
+
+Imagine the chip vendor provides a pointer named `reg` to an array of consecutive 32-bit registers. Each register takes four bytes.
+
+| Expression | Address | Distance from the start |
+| --- | --- | --- |
+| `reg + 1` | `0x40000004` | 4 bytes |
+| `reg + 4` | `0x40000010` | 16 bytes |
+
+It’s easy to see 4 in the manual and write `reg + 4`. Check the units first. In real firmware, use the register names and access sizes in the chip vendor’s header. Many peripherals have gaps between registers.
+
+### Find a pixel in an image
+
+Suppose a camera gives you a grayscale image. Each pixel takes one byte. Each row has four pixels, followed by two unused bytes. The distance from the start of one row to the start of the next is called the **stride**. Here it’s six bytes.
+
+| Row | Column 0 | Column 1 | Column 2 | Column 3 | Unused |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 0 | 1 | 2 | 3 | 4, 5 |
+| 1 | 6 | 7 | **8** | 9 | 10, 11 |
+
+The numbers in the table are byte positions in a single buffer. To find row 1, column 2, skip one full row and then two pixels.
+
+```c
+size_t stride = 6;
+const uint8_t *row = buffer + 1 * stride;
+uint8_t pixel = row[2];  // Same as buffer[8]
+```
+
+If we used the image width of four instead of the stride, we’d read byte 6. That’s the first pixel of the second row.
+
+## Common interview questions
+
+For questions about `arr`, start each time with `uint32_t arr[] = {10, 20, 30, 40};` and `uint32_t *ptr = arr;`. Assume each element takes four bytes.
+
+### 1. What determines how far a pointer moves?
+
+<details>
+<summary>Show answer</summary>
+
+`ptr++` moves to the next element. Its size is `sizeof *ptr` bytes. Here that’s four bytes. If the pointer itself takes eight bytes on your laptop, the step is still four bytes.
+
+</details>
+
+### 2. What’s the difference between ptr++ and (*ptr)++?
+
+<details>
+<summary>Show answer</summary>
+
+`ptr++` moves the pointer to 20 and leaves the array alone. `(*ptr)++` changes 10 to 11 and keeps the pointer at the first element. Try both in [the C example](#run-it-in-c).
+
+</details>
+
+### 3. Can you add two pointers?
+
+<details>
+<summary>Show answer</summary>
+
+No. C lets you add an integer to a pointer, as in `ptr + 2`. To find the middle of a range, you can use `first + (end - first) / 2` when both pointers describe a valid range in the same array.
+
+</details>
+
+### 4. Can you subtract two pointers?
+
+<details>
+<summary>Show answer</summary>
+
+Yes, for pointers to elements of the same array or just past its end. `&arr[1] - &arr[3]` gives −2 because the first position is two elements earlier. The difference must fit in `ptrdiff_t`.
+
+</details>
+
+### 5. Can you increment a void pointer?
+
+<details>
+<summary>Show answer</summary>
+
+Standard C doesn’t define arithmetic on `void *`. It doesn’t specify an element size. For a byte-by-byte copy, assign the address to an `unsigned char *` first, as in [the copy example](#copy-a-buffer-one-byte-at-a-time).
+
+</details>
+
+### 6. How do arr + 1 and &arr + 1 differ?
+
+<details>
+<summary>Show answer</summary>
+
+`arr + 1` moves past one element, or four bytes. `&arr` points to the entire array. Adding one to it moves past all four elements, or 16 bytes. You can’t read a second array there.
+
+</details>
+
+### 7. When is a negative index valid?
+
+<details>
+<summary>Show answer</summary>
+
+If `ptr = &arr[2]`, then `ptr[-1]` reads `arr[1]`. If `ptr = &arr[0]`, the same expression goes before the start of the array.
+
+</details>
+
+### 8. How far does a pointer to a struct move?
+
+<details>
+<summary>Show answer</summary>
+
+A struct groups several fields into one object. In an array of structs, one step moves past the whole struct, including any extra space the compiler leaves between fields or at the end. If `sizeof *ptr` is 12, one step covers 12 bytes.
+
+</details>
+
+### 9. How would you write strlen using pointers?
+
+<details>
+<summary>Show approach and C code</summary>
+
+A C string ends with a zero byte, written as `'\0'`. Keep the starting address and move another pointer until it reaches that byte. The distance between them is the length, excluding the zero byte. The caller must provide a valid string.
+
+```c
+size_t string_length(const char *start)
+{
+    const char *ptr = start;
+    while (*ptr != '\0') {
+        ptr++;
+    }
+    return (size_t)(ptr - start);
+}
+```
+
+Try tracing `"ABC"` and then `""`. For the empty string, the first byte is already zero, so the loop runs zero times.
+
+</details>
+
+### 10. How would you reverse an array using two pointers?
+
+<details>
+<summary>Show approach and C code</summary>
+
+Swap the first and last values, then move both pointers toward the middle. Check the length before finding the last element so an empty array never takes us one step before the start.
+
+```c
+void reverse(uint32_t *arr, size_t count)
+{
+    if (count < 2) {
+        return;
+    }
+    uint32_t *left = arr;
+    uint32_t *right = arr + count - 1;
+    while (left < right) {
+        uint32_t temp = *left;
+        *left = *right;
+        *right = temp;
+        left++;
+        right--;
+    }
+}
+```
+
+For our four readings, swap 10 with 40, then 20 with 30. With an odd number of elements, the middle one stays in place.
+
+</details>
+
+### 11. How would you implement memcpy with pointers?
+
+<details>
+<summary>Show answer</summary>
+
+Use [the byte-copy loop](#copy-a-buffer-one-byte-at-a-time). Save the original destination so you can return it. Read one byte, write it to the destination, then advance both pointers. Stop after copying the requested number of bytes.
+
+A common follow-up is what happens if the destination starts one byte inside the source. A forward copy overwrites the next byte before it can be read. That’s why overlapping regions need `memmove`.
+
+</details>

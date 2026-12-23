@@ -25,6 +25,7 @@ export default defineConfig({
         { label: 'C & C++ fundamentals', items: [
           { label: 'Bit manipulation', slug: 'c-and-cpp/bit-manipulation' },
           { label: 'Arrays and pointers', slug: 'c-and-cpp/arrays-and-pointers' },
+          { label: 'Pointer arithmetic', slug: 'c-and-cpp/pointer-arithmetic' },
         ] },
       ],
     }),

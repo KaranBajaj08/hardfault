@@ -5,6 +5,7 @@ const lab = '/c-and-cpp/compiler-playground/';
 const destinations: Partial<Record<string, string>> = {
   bits: '/c-and-cpp/bit-manipulation/',
   arrays: '/c-and-cpp/arrays-and-pointers/',
+  arithmetic: '/c-and-cpp/pointer-arithmetic/',
   addressing: '/c-and-cpp/memory-addressing/',
   'compile-c': lab,
   layout: lab + '#memory',
@@ -26,7 +27,7 @@ const catalog = tracks.map((track, i) => ({ ...track, topics: groups[i] }));
 const lanes = [['c', 'labs'], ['hardware', 'cortex-m', 'assembly'], ['os', 'protocols', 'tools']];
 const symbols = ['{ }', '▤', '⇄'];
 const total = groups.flat().length;
-const status = (id: string) => (id === 'bits' || id === 'arrays') ? 'Read now' : id === 'choose-protocol' ? 'Quick guide' : (id === 'compile-c' || id === 'addressing' || id === 'layout') ? 'Interactive' : 'Planned';
+const status = (id: string) => (id === 'bits' || id === 'arrays' || id === 'arithmetic') ? 'Read now' : id === 'choose-protocol' ? 'Quick guide' : (id === 'compile-c' || id === 'addressing' || id === 'layout') ? 'Interactive' : 'Planned';
 ---
 <div class="hf-home not-content">
   <section id="mind-map" class="map" aria-labelledby="map-title">

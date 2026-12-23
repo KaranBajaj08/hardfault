@@ -1,5 +1,6 @@
 ---
-const program = `#if __STDC_HOSTED__
+interface Props { program?: string }
+const { program = `#if __STDC_HOSTED__
 #include <stdio.h>
 #endif
 
@@ -15,10 +16,10 @@ int main(void) {
 #else
     return result;
 #endif
-}`;
+}` } = Astro.props;
 ---
 <section class="live-c not-content" aria-label="Live C playground">
-  <p>Change <code>twice(3)</code> to <code>twice(7)</code> and select <strong>Run C</strong>. Look for <code>Result: 14</code> in the output.</p>
+  <p><slot>Change <code>twice(3)</code> to <code>twice(7)</code> and select <strong>Run C</strong>. Look for <code>Result: 14</code> in the output.</slot></p>
   <div class="bar">
     <label for="c-editor">main.c</label>
     <label>Optimization <select><option>-O0</option><option>-O1</option><option>-O2</option><option>-Os</option></select></label>

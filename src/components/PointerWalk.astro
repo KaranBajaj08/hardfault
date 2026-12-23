@@ -1,0 +1,183 @@
+---
+interface Props { mode: 'walk' | 'compare' | 'packet' }
+const { mode } = Astro.props;
+const packet = mode === 'packet';
+const compare = mode === 'compare';
+const labels = packet ? ['Start', 'Length', 'Data 1', 'Data 2', 'Sum'] : ['arr[0]', 'arr[1]', 'arr[2]', 'arr[3]'];
+const values = packet ? ['A5', '02', '0A', '14', '1E'] : ['10', '20', '30', '40'];
+const expressions = ['ptr + 1', 'ptr++', '*ptr', '*(ptr + 1)', '(*ptr)++', '*ptr++', '*++ptr'];
+---
+<figure class="walk not-content" data-mode={mode} style={`--count:${labels.length}`}>
+  <figcaption>
+    <strong>{packet ? 'Read a UART message' : compare ? 'Compare expressions' : 'Move through the array'}</strong>
+    {mode === 'walk' && <label>Type <select>
+      {[8,16,32,64].map(bits => <option value={bits/8} selected={bits===32}>uint{bits}_t *</option>)}
+    </select></label>}
+  </figcaption>
+  <div class="memory">
+    <div class="cursor" aria-hidden="true"><span>ptr</span></div>
+    {labels.map((label,i) => (
+      <div class:list={['cell', {here:i===0}]}>
+        <span>{label}</span>
+        <b>{values[i]}</b>
+        {!packet && <div class="bytes" aria-hidden="true">{[1,2,3,4].map(()=><i></i>)}</div>}
+        <small>{packet ? 'rx['+i+']' : '0x'+(0x2000+i*4).toString(16).toUpperCase()}</small>
+      </div>
+    ))}
+  </div>
+  <div class="key">{packet ? 'Each box holds one byte, shown in hex.' : 'Each small bar is one byte. Each address marks the start of an element.'}</div>
+  <div class="controls">
+    {compare ? expressions.map(op=><button type="button" data-op={op} aria-pressed="false">{op}</button>) :
+      packet ? <button type="button" data-read>Read next byte</button> :
+      <>
+        <button type="button" data-step="1">ptr++</button>
+        <button type="button" data-step="-1" disabled>ptr--</button>
+        <button type="button" data-add>ptr + 2</button>
+      </>}
+    <button type="button" data-reset>Reset</button>
+  </div>
+  <output aria-live="polite" aria-atomic="true">
+    <strong>{packet ? 'ptr points to rx[0].' : 'ptr points to arr[0] at 0x2000.'}</strong>
+    <span>{packet ? 'Start by reading the first byte.' : compare ? 'Choose an expression. Each one starts with the original array.' : 'The value here is 10.'}</span>
+  </output>
+  <noscript>Turn on JavaScript to step through this example.</noscript>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>('.walk[data-mode]').forEach(lab => {
+    const mode = lab.dataset.mode;
+    const packet = mode === 'packet';
+    const cells = Array.from(lab.querySelectorAll<HTMLElement>('.cell'));
+    const values = cells.map(c => c.querySelector('b')!);
+    const original = values.map(v => v.textContent!);
+    const cursor = lab.querySelector<HTMLElement>('.cursor')!;
+    const type = lab.querySelector('select');
+    const steps = lab.querySelectorAll<HTMLButtonElement>('[data-step]');
+    const add = lab.querySelector<HTMLButtonElement>('[data-add]');
+    const read = lab.querySelector<HTMLButtonElement>('[data-read]');
+    const ops = lab.querySelectorAll<HTMLButtonElement>('[data-op]');
+    const result = lab.querySelector('output strong')!;
+    const note = lab.querySelector('output span')!;
+    const count = cells.length;
+    let index = 0;
+    let size = 4;
+    const address = (i:number) => '0x' + (0x2000 + i * size).toString(16).toUpperCase();
+    const position = () => index === count
+      ? 'ptr is one past the end at ' + address(index) + '.'
+      : 'ptr points to arr[' + index + '] at ' + address(index) + '.';
+    function draw(title:string, explanation:string, target = -1) {
+      result.textContent = title;
+      note.textContent = explanation;
+      cursor.style.transform = 'translateX(' + (index * 100) + '%)';
+      cursor.classList.toggle('end', index === count);
+      cells.forEach((cell, i) => {
+        cell.classList.toggle('here', i === index);
+        cell.classList.toggle('target', i === target && i !== index);
+        cell.classList.toggle('done', packet && i < index);
+      });
+      steps.forEach(b => b.disabled = Number(b.dataset.step) > 0 ? index === count : index === 0);
+      if (add) add.disabled = index + 2 > count;
+      if (read) read.disabled = index === count;
+    }
+    function reset(){
+      index = 0;
+      size = Number(type?.value || 4);
+      ops.forEach(b => b.setAttribute('aria-pressed','false'));
+      cells.forEach((cell,i) => {
+        values[i].textContent = original[i];
+        if (!packet) {
+          cell.querySelector('small')!.textContent = address(i);
+          cell.querySelector('.bytes')!.replaceChildren(...Array.from({length:size},()=>document.createElement('i')));
+        }
+      });
+      if (packet) draw('ptr points to rx[0].', 'Start by reading the first byte.');
+      else draw(position(), mode === 'compare' ? 'Each expression starts with the original array and ptr at arr[0].' :
+        'Each element takes ' + size + (size === 1 ? ' byte.' : ' bytes.') + ' The value here is 10.');
+    }
+    lab.querySelector('[data-reset]')!.addEventListener('click', reset);
+    type?.addEventListener('change', reset);
+    steps.forEach(b => b.addEventListener('click', () => {
+      const before = address(index);
+      index += Number(b.dataset.step);
+      draw(position(), before + ' → ' + address(index) + '. ' + (index === count ?
+        'There is no value here. Use ptr-- to go back.' : 'The value here is ' + original[index] + '.'));
+    }));
+    add?.addEventListener('click', () => {
+      const next = index + 2;
+      draw('ptr + 2 gives ' + address(next) + '.', (next === count ? 'That’s one past the end. ' :
+        'That’s the address of arr[' + next + ']. ') + 'ptr stays at ' + address(index) + '.', next);
+    });
+    const examples:Record<string,[string,string,number]> = {
+      'ptr + 1':['0x2004','Calculate the next address. Keep ptr where it is.',0],
+      'ptr++':['0x2000','Use the old address, then move ptr forward.',1],
+      '*ptr':['10','Read the first value. Leave ptr where it is.',0],
+      '*(ptr + 1)':['20','Read the next value without moving ptr.',0],
+      '(*ptr)++':['10','Use the old value, then change arr[0] from 10 to 11.',0],
+      '*ptr++':['10','Read 10 at the old address, then move ptr forward.',1],
+      '*++ptr':['20','Move ptr forward first, then read 20.',1]
+    };
+    ops.forEach(b => b.addEventListener('click', () => {
+      const op = b.dataset.op!;
+      const [value,why,after] = examples[op];
+      ops.forEach(other => other.setAttribute('aria-pressed',String(other===b)));
+      values[0].textContent = op === '(*ptr)++' ? '11' : original[0];
+      index = after;
+      draw(op + ' gives ' + value + '.', why + ' ' + position(), op.includes('+ 1') ? 1 : -1);
+    }));
+    const stepsInPacket = [
+      'A5 marks the start of this message.',
+      '02 means two data bytes follow.',
+      '0A is the first data byte, or 10 in decimal.',
+      '14 is the second data byte, or 20 in decimal.',
+      '1E is 30 in decimal. It matches 10 + 20.'
+    ];
+    read?.addEventListener('click', () => {
+      const explanation = stepsInPacket[index++];
+      draw(explanation, index === count ? 'ptr is one past the last byte. Stop here.' :
+        'ptr now points to rx[' + index + ']. ' + (count - index) + (index===count-1?' byte remains.':' bytes remain.'));
+    });
+    reset();
+  });
+</script>
+<style>
+  .walk{--ink:#163f35;--accent:#14644e;--line:#b4cdbf;--box:#fffef9;--wash:#f0f6ef;
+    color:var(--ink);background:var(--wash);border:1px solid var(--line);border-radius:16px;
+    padding:clamp(12px,3vw,22px);margin:1.4rem 0;container-type:inline-size;font:inherit}
+  :global([data-theme=dark]) .walk{--ink:#e0f5e7;--accent:#94e5be;--line:#46665a;--box:#13251f;--wash:#1c312a}
+  figcaption,.controls,label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  figcaption{justify-content:space-between;color:inherit;font-size:1rem;text-align:left}
+  label,.key{font-size:.88rem}
+  .memory{position:relative;display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));padding:42px 0 0;margin:8px 0}
+  .cell{display:grid;text-align:center;gap:7px;background:var(--box);margin:0 3px;border-radius:10px;
+    border:1px solid var(--line);padding:10px 2px;font:500 14px/1.25 ui-monospace,monospace}
+  .cell b{font-size:1.5rem}
+  .cell small{font-size:13px}
+  .cell.here{background:#ffe2a0;color:#533007;border-color:#9c601f;box-shadow:inset 0 0 0 1px #9c601f}
+  .cell.target{outline:2px dashed var(--accent);outline-offset:-3px}
+  .cell.done{background:var(--line)}
+  .cursor{position:absolute;top:0;left:0;width:calc(100% / var(--count));text-align:center;color:var(--accent);
+    font:700 15px/1.4 ui-monospace,monospace;transition:transform .24s ease}
+  .cursor span{display:inline-block}
+  .cursor span:after{content:'↓';display:block;font-size:19px;line-height:18px}
+  .cursor.end{width:calc(100% / var(--count));text-align:left}
+  .cursor.end span{transform:translateX(-100%);text-align:right}
+  .bytes{display:flex;gap:2px;justify-content:center;padding:0 5%}
+  .bytes :global(i){flex:1;max-width:22px;border-radius:2px;height:8px;background:currentColor;opacity:.62}
+  .controls{margin:16px 0 12px}
+  button,select{font:600 14px/1.4 ui-monospace,monospace;min-height:42px;border-radius:9px;border:1px solid var(--line);
+    padding:8px 12px;background:var(--box);color:inherit;cursor:pointer}
+  [data-reset],[data-read]{font-family:inherit}
+  [data-step],[data-read],[aria-pressed=true]{background:#155842;color:white;border-color:#155842}
+  button:disabled{opacity:.45;cursor:default}
+  button:enabled:hover,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  output{display:grid;gap:4px;background:var(--box);border-radius:10px;padding:12px 14px;font-size:.95rem;line-height:1.5}
+  output strong{color:inherit}
+  @container(max-width:410px){
+    .cell{margin:0 1px;font-size:12px;padding:9px 0}
+    .cell small{font-size:clamp(10px,3.6cqw,12px)}
+    .cell b{font-size:1.15rem}
+    .bytes{gap:1px}
+    .controls{gap:6px}
+    button{padding:8px;font-size:13px}
+  }
+  @media(prefers-reduced-motion:reduce){.cursor{transition:none}}
+</style>

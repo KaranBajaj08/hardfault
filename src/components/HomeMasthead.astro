@@ -21,7 +21,7 @@ const traces = [
         </>}
         <svg aria-hidden="true" viewBox="0 0 152 58" fill="none" stroke="currentColor" stroke-width="1.6">
           {traces.map(trace => (
-            <g style={`--start:${trace.delay + (side === 'right' ? 1.68 : 0.18)}s`}>
+            <g style={`--start:${trace.delay + (side === 'right' ? 1.48 : 0.18)}s`}>
               <path d={trace[side]} />
               <circle cx={trace.x} cy={trace.y} r="3" />
               <path class="current tail" pathLength="100" d={trace[side]} />
@@ -74,13 +74,13 @@ body:has(.welcome) .content-panel + .content-panel {border:0;padding-top:0}
     stroke-width:4.8;
     stroke-linecap:round;
     stroke-dasharray:var(--length) 150;
-    animation:hf-current 4.8s linear var(--start) infinite;
+    animation:hf-current 4.4s linear var(--start) infinite;
   }
   .welcome .brand .tail {--length:13px;--end:-87px;--peak:.52;stroke-width:2.3}
   @keyframes hf-current {
     0% {stroke-dashoffset:var(--length);opacity:0}
-    3%,21% {opacity:var(--peak)}
-    24%,100% {stroke-dashoffset:var(--end);opacity:0}
+    3%,19% {opacity:var(--peak)}
+    22%,100% {stroke-dashoffset:var(--end);opacity:0}
   }
 }
 .welcome .brand img {width:clamp(46px,6vw,74px);height:auto}

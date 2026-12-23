@@ -25,7 +25,7 @@ const expressions = ['ptr + 1', 'ptr++', '*ptr', '*(ptr + 1)', '(*ptr)++', '*ptr
       </div>
     ))}
   </div>
-  <div class="key">{packet ? 'Each box holds one byte, shown in hex.' : 'Each small bar is one byte. Each address marks the start of an element.'}</div>
+  <div class="key">{packet ? 'Each box holds one byte, shown in hex.' : 'Each bar represents one byte. The address shows where each value starts.'}</div>
   <div class="controls">
     {compare ? expressions.map(op=><button type="button" data-op={op} aria-pressed="false">{op}</button>) :
       packet ? <button type="button" data-read>Read next byte</button> :
@@ -62,12 +62,12 @@ const expressions = ['ptr + 1', 'ptr++', '*ptr', '*(ptr + 1)', '(*ptr)++', '*ptr
     let size = 4;
     const address = (i:number) => '0x' + (0x2000 + i * size).toString(16).toUpperCase();
     const position = () => index === count
-      ? 'ptr is one past the end at ' + address(index) + '.'
+      ? 'ptr is just past the last element at ' + address(index) + '.'
       : 'ptr points to arr[' + index + '] at ' + address(index) + '.';
     function draw(title:string, explanation:string, target = -1) {
       result.textContent = title;
       note.textContent = explanation;
-      cursor.style.transform = 'translateX(' + (index * 100) + '%)';
+      cursor.style.transform = 'translateX(' + (Math.min(index, count - 1) * 100) + '%)';
       cursor.classList.toggle('end', index === count);
       cells.forEach((cell, i) => {
         cell.classList.toggle('here', i === index);
@@ -103,7 +103,7 @@ const expressions = ['ptr + 1', 'ptr++', '*ptr', '*(ptr + 1)', '(*ptr)++', '*ptr
     }));
     add?.addEventListener('click', () => {
       const next = index + 2;
-      draw('ptr + 2 gives ' + address(next) + '.', (next === count ? 'That’s one past the end. ' :
+      draw('ptr + 2 gives ' + address(next) + '.', (next === count ? 'That’s just past the last element. ' :
         'That’s the address of arr[' + next + ']. ') + 'ptr stays at ' + address(index) + '.', next);
     });
     const examples:Record<string,[string,string,number]> = {
@@ -131,8 +131,9 @@ const expressions = ['ptr + 1', 'ptr++', '*ptr', '*(ptr + 1)', '(*ptr)++', '*ptr
       '1E is 30 in decimal. It matches 10 + 20.'
     ];
     read?.addEventListener('click', () => {
-      const explanation = stepsInPacket[index++];
-      draw(explanation, index === count ? 'ptr is one past the last byte. Stop here.' :
+      const explanation = stepsInPacket[index];
+      index++;
+      draw(explanation, index === count ? 'ptr is just past the last byte. Stop here.' :
         'ptr now points to rx[' + index + ']. ' + (count - index) + (index===count-1?' byte remains.':' bytes remain.'));
     });
     reset();
@@ -146,7 +147,7 @@ const expressions = ['ptr + 1', 'ptr++', '*ptr', '*(ptr + 1)', '(*ptr)++', '*ptr
   figcaption,.controls,label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   figcaption{justify-content:space-between;color:inherit;font-size:1rem;text-align:left}
   label,.key{font-size:.88rem}
-  .memory{position:relative;display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));padding:42px 0 0;margin:8px 0}
+  .memory{position:relative;display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));padding:42px 0 0;margin:8px 8px 8px 0}
   .cell{display:grid;text-align:center;gap:7px;background:var(--box);margin:0 3px;border-radius:10px;
     border:1px solid var(--line);padding:10px 2px;font:500 14px/1.25 ui-monospace,monospace}
   .cell b{font-size:1.5rem}
@@ -158,8 +159,9 @@ const expressions = ['ptr + 1', 'ptr++', '*ptr', '*(ptr + 1)', '(*ptr)++', '*ptr
     font:700 15px/1.4 ui-monospace,monospace;transition:transform .24s ease}
   .cursor span{display:inline-block}
   .cursor span:after{content:'↓';display:block;font-size:19px;line-height:18px}
-  .cursor.end{width:calc(100% / var(--count));text-align:left}
-  .cursor.end span{transform:translateX(-100%);text-align:right}
+  .cursor.end{text-align:right}
+  .cursor.end span{transform:translateX(7px);text-align:right}
+  .memory:has(.cursor.end)::after{content:'';position:absolute;right:-3px;top:42px;bottom:0;border-right:2px dashed var(--accent)}
   .bytes{display:flex;gap:2px;justify-content:center;padding:0 5%}
   .bytes :global(i){flex:1;max-width:22px;border-radius:2px;height:8px;background:currentColor;opacity:.62}
   .controls{margin:16px 0 12px}

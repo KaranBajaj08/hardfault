@@ -67,7 +67,8 @@ body:has(.welcome) .content-panel + .content-panel {border:0;padding-top:0}
 .welcome .brand .current {opacity:0}
 @media (prefers-reduced-motion:no-preference) {
   .welcome .brand .current {
-    --length:0.1;
+    --length:0.1px;
+    --end:-99.9px;
     --peak:1;
     stroke:var(--link);
     stroke-width:4.8;
@@ -75,11 +76,11 @@ body:has(.welcome) .content-panel + .content-panel {border:0;padding-top:0}
     stroke-dasharray:var(--length) 150;
     animation:hf-current 4.8s linear var(--start) infinite;
   }
-  .welcome .brand .tail {--length:13;--peak:.52;stroke-width:2.3}
+  .welcome .brand .tail {--length:13px;--end:-87px;--peak:.52;stroke-width:2.3}
   @keyframes hf-current {
     0% {stroke-dashoffset:var(--length);opacity:0}
     3%,21% {opacity:var(--peak)}
-    24%,100% {stroke-dashoffset:calc(var(--length) - 100);opacity:0}
+    24%,100% {stroke-dashoffset:var(--end);opacity:0}
   }
 }
 .welcome .brand img {width:clamp(46px,6vw,74px);height:auto}

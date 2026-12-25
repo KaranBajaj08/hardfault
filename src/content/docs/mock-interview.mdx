@@ -11,7 +11,7 @@ import ChipNote from '../../components/ChipNote.astro';
 
 MCP stands for **Model Context Protocol**. When you ask ChatGPT to review your work, it uses the server to read your saved code and test results. You can get a follow-up question about the code you just wrote without copying it into the chat.
 
-This beta includes one exercise. You’ll store up to eight bytes from a sensor and read them back in the order they arrived.
+In this 15-minute exercise, you’ll store up to eight bytes from a sensor and read them back in order. You can [talk through your approach with ChatGPT Voice](#talk-through-your-code) as you write C, just as you would in an interview.
 
 <InterviewIntro />
 
@@ -64,11 +64,34 @@ If your catalog has another name, use the exact command printed by setup.
 
 ## Start the interview
 
-Open a new local chat on the same Mac. Type **@** and select **HardFault**. Paste this message after the mention and send it.
+Open a new local chat on the same Mac. Type **@** and select **HardFault**. To start by voice, choose **Start new voice chat** if it’s available and ask ChatGPT to use HardFault for the interview. You can also paste the prompt below after the mention and send it.
 
 <InterviewPrompt />
 
 The editor should open in a browser tab. If it doesn’t, ask ChatGPT for the room link and open it on the same Mac. Keep the link private and leave the chat open.
+
+## Talk through your code
+
+If you started by typing, select **Start voice chat** in the same conversation if the option is available. Allow microphone access when prompted. If [ChatGPT Voice](https://learn.chatgpt.com/docs/features/voice) can’t access HardFault in your chat, you can still dictate or type messages there.
+
+Start by explaining what you plan to do. As you write each part, talk about why you chose that approach. Here’s how a conversation might go.
+
+<ChipNote kind="question" label="A moment in the interview">
+
+**You** — “I’m using one index to track the next write and another for the next read. I’ll move each one back to zero when it reaches the end of the array.”
+
+**ChatGPT** — “Suppose you write eight bytes without reading any. Where are the two indices now?”
+
+**You** — “They’re both at zero. That’s also how they started. Can you give me a hint about how to tell full from empty?”
+
+</ChipNote>
+
+### How ChatGPT sees your edits
+
+The editor saves your code on your Mac as you type. ChatGPT only reads a saved version when you ask for a review or start a short watch. You can see which mode is active under the interviewer’s question.
+
+- **On request** — Wait for **Saved**, then say **“Check now. Walk me through what my code does on the eighth write.”** ChatGPT can read the latest version without you pasting it.
+- **Watch active** — ChatGPT is waiting for your next saved change and will receive it automatically. To start a watch, say **“Watch my next edit”** and wait for **Watch active** before you type. Each watch lasts up to 15 seconds. When the status returns to **On request**, you can ask for another watch.
 
 ## Run your first test
 
@@ -90,7 +113,13 @@ Use **Run tests** while you work on `push()` and `pop()`. It adds a `main()` fun
 
 ## Ask for feedback
 
-After a change, wait for **Saved**, run the tests again and say **“I ran it.”** Editing the code clears the previous result. ChatGPT checks the room on request. It doesn’t watch continuously between messages.
+After a change, wait for **Saved**, run the tests again and say **“I ran it.”** Editing the code clears the previous result.
+
+You can ask for a hint while you’re working toward a solution. Even after all the tests pass, you can keep talking through corner cases.
+
+- **For a hint** — “I’m stuck on wraparound. Ask me one question that will help me work out the next step.”
+- **For a corner case** — “What should happen to the output byte if I try to read from an empty buffer? Check whether my code handles that.”
+- **For a firmware follow-up** — “How would my approach change if a UART interrupt writes bytes while a task reads them?”
 
 When you’re ready, say **“Finish the interview. What did I explain well, what did I miss, and what should I practice next?”** Finishing makes the editor read-only. Save a copy before closing it. The room expires after an hour or when the local server stops.
 

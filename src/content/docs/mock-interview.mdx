@@ -1,13 +1,15 @@
 ---
 title: Mock interview with ChatGPT
-description: Install HardFault Mock on your Mac, practice a UART ring buffer in C and ask ChatGPT for feedback on your code and test results.
+description: Practice a firmware interview in C with HardFault Mock, a ChatGPT plugin that uses a local MCP server to share your code and test results with ChatGPT on request.
 ---
 
 import InterviewIntro from '../../components/InterviewIntro.astro';
 import InterviewPrompt from '../../components/InterviewPrompt.astro';
 import ChipNote from '../../components/ChipNote.astro';
 
-ChatGPT asks you a firmware interview question. You write C in a browser tab, run the tests and explain your choices. When you’re ready, ask ChatGPT to look at your code and ask a follow-up.
+**HardFault Mock** is a ChatGPT plugin for practicing firmware interviews. It includes a **local MCP server** that runs on your Mac and connects ChatGPT to a C editor in your browser.
+
+MCP stands for **Model Context Protocol**. When you ask ChatGPT to review your work, it uses the server to read your saved code and test results. You can get a follow-up question about the code you just wrote without copying it into the chat.
 
 This beta includes one exercise. You’ll store up to eight bytes from a sensor and read them back in the order they arrived.
 
@@ -17,13 +19,13 @@ This beta includes one exercise. You’ll store up to eight bytes from a sensor 
 
 You’ll need a **Mac**, **Python 3.9 or newer** and the **ChatGPT desktop app** with access to local plugins. This version runs in a local chat on your Mac. You don’t need an API key.
 
-HardFault uses the **Model Context Protocol (MCP)** to connect ChatGPT to the editor. The plugin starts a small server on your Mac. It lets ChatGPT read your latest saved code and test results and display a question beside the editor. You decide when to run the code.
+The plugin bundles the MCP server, interview instructions, editor and C compiler. ChatGPT starts the server for you. You don’t need to host it or enter a server URL. You decide when to run your code.
 
 ## Install on macOS
 
-**1. Download the ZIP.** Leave it in Downloads. If your browser already extracted it, skip the first command. If you’re upgrading, copy your current code somewhere safe before restarting ChatGPT.
+**1. Download the HardFault Mock plugin.** Save the ZIP file in Downloads. If your browser already extracted it, skip the first command. If you’re upgrading, copy your current code somewhere safe before restarting ChatGPT.
 
-Open Terminal and extract the download.
+Open Terminal and extract the plugin files.
 
 ```sh
 cd ~/Downloads && unzip -qn HardFault-Mock-0.3.1.zip

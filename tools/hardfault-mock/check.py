@@ -25,7 +25,7 @@ def main():
     assert len(rpc('tools/list',{})['tools'])==6
     print('PASS · MCP handshake and six interview tools')
     start=call('start_interview',open_editor='--preview' in sys.argv)
-    assert start['version']=='0.3.0'
+    assert start['version']=='0.3.1'
     url=urlsplit(start['editor_url'])
     base='http://'+url.netloc
     if '--preview' in sys.argv:

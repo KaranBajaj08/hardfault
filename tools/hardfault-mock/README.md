@@ -1,6 +1,8 @@
-# HardFault Mock 0.3.0
+# HardFault Mock 0.3.1
 
 Practice a 15-minute C interview on a UART ring buffer. ChatGPT asks the questions. You write code in a local browser tab. Clang 22 compiles and runs C11 in the browser by default. You can also choose Godbolt for x86-64 GCC. Use practice code only.
+
+[Get the packaged ZIP with the compiler](https://github.com/KaranBajaj08/hardfault/releases/download/mock-v0.3.1/HardFault-Mock-0.3.1.zip) or [read the setup guide](https://learnhardfault.com/mock-interview/). The automatic GitHub source archive lacks the browser compiler. Maintainers can rebuild the distribution from a clean repository checkout with `python3 scripts/package-mock.py /tmp`.
 
 ## Install or upgrade on a Mac
 
@@ -9,13 +11,12 @@ Use Python 3.9 or newer and a ChatGPT desktop account with local plugins. The pl
 1. Extract the ZIP into Downloads. In Terminal, run the commands below. If you put the folder elsewhere, change the first line.
 
    ```sh
-   cd ~/Downloads/HardFault-Mock-0.3
-   python3 check.py
+   cd ~/Downloads/HardFault-Mock-0.3.1
+   python3 check.py &&
    python3 setup.py
-   codex plugin add hardfault@hardfault-lab
    ```
 
-   The check should print six PASS lines. Setup registers the source under ~/.codex/plugins/hardfault-local-lab. It preserves other catalog entries and prints the locations of any backups. If setup reports a different marketplace name, use it after the @ in the final command. If the Codex command is unavailable, use Plugins in ChatGPT after restarting. Select HardFault Lab and install or update HardFault. If the old editor persists, uninstall and reinstall the plugin from that source.
+   The check should print six PASS lines. Setup registers the source under ~/.codex/plugins/hardfault-local-lab. It preserves other catalog entries and prints the locations of any backups. If you have the Codex CLI, run the optional install command printed by setup. Otherwise use Plugins in ChatGPT after restarting. Select the source printed by setup (usually HardFault Lab) and install or update HardFault. If the old editor persists, uninstall and reinstall the plugin from that source.
 
 2. Fully quit ChatGPT with Command-Q and reopen it. Start a new local thread on this Mac. Select HardFault from the @ picker and send this message.
 
@@ -48,7 +49,7 @@ Keep the local thread open. The room expires after an hour or when the server st
 
 ## Troubleshooting and removal
 
-If the run buttons are missing, check that `codex mcp list` shows the interview server under hardfault/0.3.0, restart ChatGPT and open a fresh local thread. If the compiler is unavailable, check your connection or download the tests. Keep the editor on this Mac and never expose its URL through a public tunnel.
+If the run buttons are missing, check that `codex mcp list` shows the interview server under hardfault/0.3.1, restart ChatGPT and open a fresh local thread. If the compiler is unavailable, check your connection or download the tests. Keep the editor on this Mac and never expose its URL through a public tunnel.
 
 To uninstall, remove HardFault in the app or run `codex plugin remove hardfault@hardfault-lab`. Then run `python3 setup.py --remove` from this folder to remove its catalog entry. Your source directory and backups remain available.
 

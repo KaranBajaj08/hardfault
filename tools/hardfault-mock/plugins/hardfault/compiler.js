@@ -94,6 +94,7 @@ function runInBrowser(source, mode, signal, progress){
         timer=setTimeout(()=>finish('stopped',null,'Stopped after 8 seconds. Check for a loop that never ends.'),8000);
         return;
       }
+      if(r.trap)return finish('runtime error',null,'The program stopped during execution. WebAssembly reported “'+r.error+'”.');
       if(r.error)return finish('service error',null,'Browser execution stopped. '+r.error);
       if(r.errors)return finish('build error',null,r.errors);
       if(r.exit===null)return finish('not run',null,r.output||'Execution stopped before returning an exit status.');
@@ -102,6 +103,6 @@ function runInBrowser(source, mode, signal, progress){
       const note=mode==='tests' && status==='finished'?'The test suite did not report completion.\n':'';
       finish(status,r.exit,note+(r.output || 'The program printed nothing.'));
     };
-    worker.postMessage({source});
+    worker.postMessage({source, mode});
   });
 }

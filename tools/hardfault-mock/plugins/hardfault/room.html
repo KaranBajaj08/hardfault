@@ -10,7 +10,7 @@
 </head>
 <body>
 <header><div class="brand"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 2v36M20 2v36M28 2v36M2 12h36M2 20h36M2 28h36"/><rect x="6" y="6" width="28" height="28" fill="currentColor" rx="4"/><path d="M14 13v14m12-14v14M14 20h12" stroke="#f9f9ef" stroke-width="4"/></g></svg> HardFault</div>
-<span class="mode">Firmware interview · v0.3</span><time id="clock">00:00 / 15:00</time></header>
+<span class="mode">Firmware interview · v0.3.1</span><time id="clock">00:00 / 15:00</time></header>
 <main>
 <aside><div class="kicker">C practice &nbsp; / &nbsp; UART</div>
 <h1>Build a ring buffer</h1>
@@ -34,7 +34,7 @@
 <button id="program" disabled>Run C</button>
 <button id="stop" hidden>Cancel</button>
 <button id="mark" disabled>Mark for review</button><button id="download" disabled>Download C + tests</button><button id="close" disabled>Discard room</button></div>
-<p class="notice"><strong>Run tests</strong> adds the ring buffer checks. <strong>Run C</strong> uses your own <code>main()</code>. <span id="privacy">Clang runs here in your browser. No code is sent to Godbolt.</span></p>
+<p class="notice">Use <strong>Run tests</strong> for this exercise. Choose <strong>Run C</strong> only if you wrote your own <code>main()</code>. <span id="privacy">Clang runs here in your browser. No code is sent to Godbolt.</span></p>
 <div class="console">
 <div class="report"><strong id="resultTitle" role="status">Output</strong><span id="compiler">C11 · wasm32</span></div>
 <pre tabindex="0" id="output" aria-label="Compiler and program output">Select Run tests to try the starter. The first push should fail until you implement it.</pre>

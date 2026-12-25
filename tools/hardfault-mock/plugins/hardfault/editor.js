@@ -31,7 +31,7 @@ function controls(){
 }
 function showReport(r){
   const labels={'passed':'Tests passed','failed':'Tests failed','build error':'Compilation failed',
-    'finished':'Program finished','service error':'Service unavailable','not run':'Did not run','stopped':'Stopped'};
+    'finished':'Program finished','service error':'Service unavailable','not run':'Did not run','stopped':'Stopped','runtime error':'Runtime error'};
   const title = get('resultTitle');
   title.textContent=labels[r.status]+(r.exit===null?'':' · exit '+r.exit);
   title.dataset.tone=r.status==='passed'||(r.mode==='program' && r.exit===0)?'success':'error';

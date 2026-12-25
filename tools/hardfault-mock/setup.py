@@ -27,12 +27,14 @@ if existing and (len(existing) != 1 or existing[0].get("source") != item["source
     sys.exit("A different HardFault entry already exists. Nothing changed.")
 if remove and not existing:
     sys.exit("No local source entry found.")
+if not remove and not (source / "clang/bin/clang.wasm.gz").is_file():
+    sys.exit("This source checkout lacks the compiler. Download the packaged ZIP at https://learnhardfault.com/mock-interview/")
 if not remove and dest.exists():
     manifest = dest / "plugin.json"
     if not existing or not manifest.is_file() or manifest.is_symlink():
         sys.exit("Unrecognized source directory. Check " + str(dest))
     old = json.loads(manifest.read_text())
-    if old.get("name") != "hardfault" or old.get("version") not in ("0.1.0", "0.2.0", "0.3.0"):
+    if old.get("name") != "hardfault" or old.get("version") not in ("0.1.0", "0.2.0", "0.3.0", "0.3.1"):
         sys.exit("Unrecognized or newer version. No changes made.")
 if remove:
     catalog["plugins"].remove(existing[0])
@@ -74,5 +76,6 @@ with tempfile.TemporaryDirectory(dir=dest.parent) as folder, tempfile.TemporaryD
 if remove:
     print("Removed the catalog entry. Source files remain at", dest)
 else:
-    print("HardFault 0.3.0 source ready in", catalog.get("interface", {}).get("displayName", catalog["name"]))
+    print("HardFault 0.3.1 source ready in", catalog.get("interface", {}).get("displayName", catalog["name"]))
+    print("Optional CLI install command", "codex plugin add hardfault@" + catalog["name"])
     print("Restart ChatGPT desktop. In Plugins, install or update HardFault. If needed, uninstall and reinstall it.")

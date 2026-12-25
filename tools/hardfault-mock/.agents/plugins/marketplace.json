@@ -1,0 +1,10 @@
+{
+  "name": "hardfault-lab",
+  "interface": {"displayName": "HardFault Lab"},
+  "plugins": [{
+    "name": "hardfault",
+    "source": {"source": "local", "path": "./plugins/hardfault"},
+    "category": "Productivity",
+    "policy": {"installation":"AVAILABLE","authentication":"ON_INSTALL"}
+  }]
+}

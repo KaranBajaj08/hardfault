@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "hardfault",
+  "version": "0.3.0",
+  "description": "Interview me in C using a private local coding room with in-browser C compilation, optional Godbolt execution and feedback on test results.",
+  "extensions": {"com.openai": {
+    "requires_local_executor":true,
+    "interface": {"displayName":"HardFault","shortDescription":"Practice a firmware interview in a local C editor"}
+  }}
+}

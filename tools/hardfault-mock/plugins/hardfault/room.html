@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HardFault · Firmware interview</title>
+<link rel="stylesheet" href="/room.css">
+<script defer src="/compiler.js"></script>
+<script defer src="/editor.js"></script>
+</head>
+<body>
+<header><div class="brand"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 2v36M20 2v36M28 2v36M2 12h36M2 20h36M2 28h36"/><rect x="6" y="6" width="28" height="28" fill="currentColor" rx="4"/><path d="M14 13v14m12-14v14M14 20h12" stroke="#f9f9ef" stroke-width="4"/></g></svg> HardFault</div>
+<span class="mode">Firmware interview · v0.3</span><time id="clock">00:00 / 15:00</time></header>
+<main>
+<aside><div class="kicker">C practice &nbsp; / &nbsp; UART</div>
+<h1>Build a ring buffer</h1>
+<p>A sensor sends one byte at a time. Store up to eight bytes and return them in the order they arrived.</p>
+<div class="slots" aria-label="Example with bytes 17, 42 and 9, followed by five empty slots"><b>17</b><b>42</b><b>9</b><i></i><i></i><i></i><i></i><i></i></div>
+<p class="caption">Example &nbsp;·&nbsp; The next read should return 17.</p>
+<details open><summary>What should happen?</summary>
+<ul><li>Use all eight slots. A zero-initialized buffer starts empty.</li><li>Return true on success. On full or empty, return false and leave everything unchanged, including the output byte.</li><li>Use fixed storage. Assume valid pointers and one caller.</li></ul></details>
+<section><div class="kicker">Your interviewer</div>
+<p id="question">Ask ChatGPT to start the interview in your local chat.</p>
+<small id="watch" role="status">Connecting…</small>
+<p class="caption" id="seen">Waiting for the first read.</p></section>
+</aside>
+<article><div class="bar"><strong>ring.c</strong><select id="engine" aria-label="C compiler" autocomplete="off">
+<option value="local" selected>Browser · Clang 22</option>
+<option value="remote">Godbolt · GCC</option>
+</select><span id="status" role="status">Opening your room…</span></div>
+<div class="edit"><pre id="numbers" aria-hidden="true">1</pre><textarea id="code" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="C source" maxlength="24000" disabled></textarea></div>
+<div class="actions">
+<button id="tests" disabled>▶ Run tests</button>
+<button id="program" disabled>Run C</button>
+<button id="stop" hidden>Cancel</button>
+<button id="mark" disabled>Mark for review</button><button id="download" disabled>Download C + tests</button><button id="close" disabled>Discard room</button></div>
+<p class="notice"><strong>Run tests</strong> adds the ring buffer checks. <strong>Run C</strong> uses your own <code>main()</code>. <span id="privacy">Clang runs here in your browser. No code is sent to Godbolt.</span></p>
+<div class="console">
+<div class="report"><strong id="resultTitle" role="status">Output</strong><span id="compiler">C11 · wasm32</span></div>
+<pre tabindex="0" id="output" aria-label="Compiler and program output">Select Run tests to try the starter. The first push should fail until you implement it.</pre>
+</div>
+<p id="hint">Edits save locally. ChatGPT can read your code and output when it checks the room.</p>
+<details><summary>How do I run the tests in Terminal?</summary><p>Download your code with a C test harness. Review it first. In the download folder, run the following command only if you trust the code.</p>
+<pre class="command">cc -std=c11 ring-test.c -o ring-test &amp;&amp; ./ring-test</pre>
+<p>The starter functions intentionally fail the checks. For offline tests, share the result in the same conversation.</p></details>
+</article></main>
+<footer>Local practice room &nbsp;·&nbsp; Keep your ChatGPT thread open. The room expires after one hour. Download a copy before leaving.</footer>
+</body></html>

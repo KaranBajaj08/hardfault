@@ -1,0 +1,4 @@
+plugins/hardfault/clang/bin/
+plugins/hardfault/clang/clang-wasm.global.js
+plugins/hardfault/clang/runtime-manifest.v1.json
+__pycache__/

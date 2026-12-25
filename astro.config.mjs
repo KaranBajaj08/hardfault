@@ -27,6 +27,11 @@ export default defineConfig({
           { label: 'Arrays and pointers', slug: 'c-and-cpp/arrays-and-pointers' },
           { label: 'Pointer arithmetic', slug: 'c-and-cpp/pointer-arithmetic' },
         ] },
+        { label: 'Interactive tools', items: [
+          { label: 'Compiler playground', slug: 'c-and-cpp/compiler-playground' },
+          { label: 'Memory addressing & alignment', slug: 'c-and-cpp/memory-addressing' },
+          { label: 'Mock interview with ChatGPT', slug: 'mock-interview' },
+        ] },
       ],
     }),
   ],

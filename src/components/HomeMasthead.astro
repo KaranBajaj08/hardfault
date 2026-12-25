@@ -48,7 +48,8 @@ const traces = [
   <nav aria-label="Starting points">
     <a href="/beginners/embedded-systems/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 21V11M12 16C5 16 3 12 3 7c6 0 9 3 9 9ZM12 12c0-6 3-9 9-9 0 6-3 9-9 9Z"/></svg><strong>Chapter 1 · Start here</strong>What is an embedded system? →</a>
     <a href="/c-and-cpp/memory-addressing/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l3 2"/></svg><strong>Need a refresher?</strong>Explore memory alignment →</a>
-    <a href="/c-and-cpp/bit-manipulation/#practice"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></svg><strong>Interview coming up?</strong>Try a C practice question →</a>
+    <a href="/c-and-cpp/bit-manipulation/#practice"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></svg><strong>C practice</strong>Try a bit manipulation question →</a>
+    <a href="/mock-interview/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="m10 8-3 2.5 3 2.5m4-5 3 2.5-3 2.5"/></svg><strong>Mock interview</strong>Practice with ChatGPT →</a>
   </nav>
 </div>
 ) : <DefaultPageTitle />}
@@ -94,10 +95,12 @@ body:has(.welcome) .content-panel + .content-panel {border:0;padding-top:0}
 .welcome .choice {justify-content:space-between;margin:30px 0 16px;text-align:left}
 .welcome .choice h2 {font-size:clamp(21px,2.2vw,27px);letter-spacing:-.045em}
 .welcome .choice a {white-space:nowrap}
-.welcome nav {display:grid;grid-template-columns:repeat(3,1fr);gap:16px;text-align:left}
+.welcome nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;text-align:left}
 .welcome nav a {color:#1c4238;background:#dff1df;padding:20px 22px;border-radius:16px;text-decoration:none;font-weight:450}
 .welcome nav a:nth-child(2) {background:#e9e7fa;color:#403969}
-.welcome nav a:last-child {background:#faeacb;color:#664416}
+.welcome nav a:nth-child(3) {background:#faeacb;color:#664416}
+.welcome nav a:last-child {background:#d9ebf8;color:#244764}
+@media (min-width:801px) and (max-width:1140px) {.welcome nav {grid-template-columns:repeat(2,1fr)}}
 .welcome nav svg {width:28px;display:block;margin-bottom:12px}
 .welcome nav strong {display:block;font-size:19px;letter-spacing:-.03em;margin-bottom:4px}
 .welcome nav a:hover {box-shadow:inset 0 0 0 2px currentColor}

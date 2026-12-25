@@ -1,0 +1,41 @@
+---
+const release='https://github.com/KaranBajaj08/hardfault/releases/download/mock-v0.3.1/HardFault-Mock-0.3.1.zip';
+---
+<section class="mock-intro not-content" aria-label="Mock interview exercise and download">
+  <div class="preview">
+    <div class="top"><span>UART ring buffer</span><span>15 min · C</span></div>
+    <div class="slots" role="img" aria-label="Eight slots. The first three hold 17, 42 and 9. The other five are empty.">
+      {['17','42','9','','','','',''].map(n=><span class:list={{used:n}}>{n}</span>)}
+    </div>
+    <div class="talk">
+      <img src="/hardfault-chip.svg" width="38" height="38" alt="" />
+      <div><strong>Sample interview question</strong>
+        <p>A sensor sent 17, 42 and 9 in that order. Which byte should your code read first? What happens when all eight slots are full?</p>
+      </div>
+    </div>
+  </div>
+  <div class="download">
+    <a href={release}><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download HardFault Mock</a>
+    <span>macOS · v0.3.1 · ZIP, 29 MB</span>
+  </div>
+</section>
+<style>
+  .mock-intro {margin:1.4rem 0 1.6rem;font-family:system-ui,sans-serif}
+  .preview {padding:clamp(1rem,3vw,1.6rem);border-radius:1rem;background:#103d35;color:#f9fbf4}
+  .top,.download,.talk {display:flex;align-items:center;gap:.9rem}
+  .top {justify-content:space-between;font-size:1.05rem;font-weight:650;flex-wrap:wrap}
+  .top span+span {font-size:.83rem;color:#b2dfd0;font-weight:550}
+  .slots {display:grid;grid-template-columns:repeat(8,1fr);gap:clamp(.24rem,1vw,.58rem);margin:1.2rem 0 1.4rem}
+  .slots span {display:grid;place-items:center;height:clamp(2.1rem,6vw,3.2rem);border:1px dashed #73a394;border-radius:.48rem;font:650 clamp(.88rem,2vw,1.15rem) var(--sl-font-mono)}
+  .slots .used {color:#143d35;background:#bfead3;border:0}
+  .slots span:first-child {background:#ffdf9e}
+  .talk {align-items:flex-start}
+  .talk img {background:#eefaf3;border-radius:.55rem;padding:.24rem;flex:none;box-sizing:border-box}
+  .talk strong {display:block;color:#bbe3d5;font-size:.82rem}
+  .talk p {margin:.22rem 0 0;line-height:1.55}
+  .download {margin-top:1.1rem;flex-wrap:wrap;gap:.7rem 1rem}
+  .download span {font-size:.875rem;color:var(--sl-color-gray-2)}
+  .download a {display:inline-flex;align-items:center;justify-content:center;gap:.55rem;padding:.78rem 1.05rem;border-radius:.65rem;color:white;background:#08634f;font-weight:680;line-height:1.4;text-decoration:none}
+  .download a:hover {background:#074e40}
+  @media(max-width:32rem){.download a{width:100%}.download{justify-content:center}.talk img{display:none}}
+</style>

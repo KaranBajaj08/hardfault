@@ -1,0 +1,29 @@
+<div class="prompt-box not-content">
+  <div><strong>First message</strong><button type="button" hidden data-copy-interview>Copy prompt</button></div>
+  <p id="first-message">Start a 15-minute firmware interview on a UART ring buffer in C. Open the HardFault editor and ask one question at a time. Give me time to explain my approach. When I say “I ran it”, read my latest code and test output before asking a follow-up. Let me solve it myself unless I ask for a hint.</p>
+  <span role="status" aria-live="polite"></span>
+</div>
+<script>
+  const button = document.querySelector<HTMLButtonElement>('[data-copy-interview]');
+  const message = document.getElementById('first-message');
+  if (button && message && navigator.clipboard) {
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      const status = message.nextElementSibling!;
+      try {
+        await navigator.clipboard.writeText(message.textContent!.trim());
+        status.textContent = 'Copied. Paste it after @HardFault in your new chat.';
+      } catch {
+        status.textContent = 'Select the message and copy it manually.';
+      }
+    });
+  }
+</script>
+<style>
+  .prompt-box {padding:1.1rem 1.25rem;background:color-mix(in srgb,var(--sl-color-accent-low) 50%, transparent);border:1px solid var(--sl-color-gray-5);border-radius:1rem;margin:1.2rem 0}
+  .prompt-box div {display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+  button {font:600 .875rem system-ui;padding:.55rem .8rem;border:1px solid var(--sl-color-gray-4);border-radius:.55rem;color:var(--sl-color-accent-high);background:var(--sl-color-bg);cursor:pointer}
+  button:hover {border-color:currentColor}
+  p {margin:.7rem 0 0;line-height:1.65}
+  span:not(:empty) {display:block;font-size:.88rem;margin-top:.7rem;color:var(--sl-color-accent-high)}
+</style>

@@ -38,6 +38,8 @@ Select `ptr++` once. Watch the address change from `0x2000` to `0x2004`. Now cho
 
 <PointerWalk mode="walk" />
 
+The diagram uses a separate example array for each type. These types can all live in the same region of RAM. The starting address depends on where the array was placed. The element type tells you how far a single step moves.
+
 With `uint8_t *`, one step takes you to `0x2001`. With `uint16_t *`, it takes you to `0x2002`. To go back one element, use `ptr--`.
 
 <ChipNote kind="fact">

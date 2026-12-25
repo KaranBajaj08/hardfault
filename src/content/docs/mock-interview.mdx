@@ -1,0 +1,126 @@
+---
+title: Mock interview with ChatGPT
+description: Install HardFault Mock on your Mac, practice a UART ring buffer in C and ask ChatGPT for feedback on your code and test results.
+---
+
+import InterviewIntro from '../../components/InterviewIntro.astro';
+import InterviewPrompt from '../../components/InterviewPrompt.astro';
+import ChipNote from '../../components/ChipNote.astro';
+
+ChatGPT asks you a firmware interview question. You write C in a browser tab, run the tests and explain your choices. When you’re ready, ask ChatGPT to look at your code and ask a follow-up.
+
+This beta includes one exercise. You’ll store up to eight bytes from a sensor and read them back in the order they arrived.
+
+<InterviewIntro />
+
+## Before you install
+
+You’ll need a **Mac**, **Python 3.9 or newer** and the **ChatGPT desktop app** with access to local plugins. This version runs in a local chat on your Mac. You don’t need an API key.
+
+HardFault uses the **Model Context Protocol (MCP)** to connect ChatGPT to the editor. The plugin starts a small server on your Mac. It lets ChatGPT read your latest saved code and test results and display a question beside the editor. You decide when to run the code.
+
+## Install on macOS
+
+**1. Download the ZIP.** Leave it in Downloads. If your browser already extracted it, skip the first command. If you’re upgrading, copy your current code somewhere safe before restarting ChatGPT.
+
+Open Terminal and extract the download.
+
+```sh
+cd ~/Downloads && unzip -qn HardFault-Mock-0.3.1.zip
+```
+
+**2. Check and register the plugin.** The first command checks your Python version. If you need to install it, use [Python for macOS](https://www.python.org/downloads/macos/).
+
+```sh
+python3 --version
+```
+
+The following commands check the local connection, copy the plugin into your user account and register it in your local plugin catalog. You can [review the installer on GitHub](https://github.com/KaranBajaj08/hardfault/tree/mock-v0.3.1/tools/hardfault-mock) first.
+
+```sh
+cd ~/Downloads/HardFault-Mock-0.3.1 &&
+python3 check.py &&
+python3 setup.py
+```
+
+Look for six **PASS** lines followed by **HardFault 0.3.1 source ready**. The installer prints the name of your plugin source, usually **HardFault Lab**.
+
+**3. Install HardFault in ChatGPT.** Quit the desktop app with **⌘ Q** and reopen it. Open **Plugins**, select the source printed in Terminal and install **HardFault**. If you’re upgrading, update the plugin there.
+
+<details>
+<summary>Already using the Codex CLI?</summary>
+
+After setup, you can install the plugin with the command printed in Terminal. For the default source, run the following command and restart the desktop app.
+
+```sh
+codex plugin add hardfault@hardfault-lab
+```
+
+If your catalog has another name, use the exact command printed by setup.
+
+</details>
+
+## Start the interview
+
+Open a new local chat on the same Mac. Type **@** and select **HardFault**. Paste this message after the mention and send it.
+
+<InterviewPrompt />
+
+The editor should open in a browser tab. If it doesn’t, ask ChatGPT for the room link and open it on the same Mac. Keep the link private and leave the chat open.
+
+## Run your first test
+
+Leave **Browser · Clang 22** selected. Click **Run tests** before editing anything. You should see this message.
+
+```text
+Failed: push returned false on byte 1 of 8. There should still be room.
+```
+
+That’s expected. The starter’s `push()` function returns `false` every time, even when the buffer is empty. Seeing this message means the tests ran.
+
+<ChipNote kind="try" label="Check the connection">
+
+Tell ChatGPT **“I ran it. Which test failed?”** It should identify the first write to the empty buffer. Then explain how you’d keep track of which slots are in use.
+
+</ChipNote>
+
+Use **Run tests** while you work on `push()` and `pop()`. It adds a `main()` function that checks your code. **Run C** is for a separate program where you’ve written your own `main()`.
+
+## Ask for feedback
+
+After a change, wait for **Saved**, run the tests again and say **“I ran it.”** Editing the code clears the previous result. ChatGPT checks the room on request. It doesn’t watch continuously between messages.
+
+When you’re ready, say **“Finish the interview. What did I explain well, what did I miss, and what should I practice next?”** Finishing makes the editor read-only. Save a copy before closing it. The room expires after an hour or when the local server stops.
+
+## Privacy and troubleshooting
+
+Only use practice code. When ChatGPT checks the room it receives the saved source and the latest matching output. The default compiler runs in your browser using 32-bit WebAssembly. Choosing **Godbolt · GCC** sends your code and any included tests to [Compiler Explorer](https://godbolt.org/) for x86-64 execution. If Godbolt returns a server error, the editor can switch back to the browser compiler.
+
+<details>
+<summary>I can’t find HardFault or I still see an older editor.</summary>
+
+Check that setup finished, then install or update HardFault from the source it printed. Restart ChatGPT and open a fresh local chat. Older editor tabs keep their original version. The new editor says **v0.3.1**. If local plugins aren’t available in your workspace, you can still try the editor by itself.
+
+</details>
+
+<details>
+<summary>Can I try the editor without installing the plugin?</summary>
+
+After extracting the ZIP, run these commands. You’ll have the editor and compiler without a ChatGPT interviewer. Press Return in Terminal to close the preview.
+
+```sh
+cd ~/Downloads/HardFault-Mock-0.3.1 && python3 check.py --preview
+```
+
+</details>
+
+<details>
+<summary>How do I remove it?</summary>
+
+Uninstall HardFault in ChatGPT. To remove the plugin’s entry from your local catalog, run the command below. It leaves the source files and backups on your Mac.
+
+```sh
+cd ~/Downloads/HardFault-Mock-0.3.1 && python3 setup.py --remove
+```
+
+</details>

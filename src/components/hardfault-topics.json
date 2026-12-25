@@ -420,6 +420,12 @@
       "title": "Memory Addressing & Alignment",
       "desc": "Memory addresses identify bytes. A type’s alignment determines which addresses can hold an object of that type.",
       "prereqs": []
+    },
+    {
+      "id": "mock-interview",
+      "title": "Mock interview with ChatGPT",
+      "desc": "Practice a UART ring buffer in C with a local editor and a ChatGPT interviewer.",
+      "prereqs": []
     }
   ]
 ]

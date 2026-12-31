@@ -3,9 +3,23 @@ title: "MPMC ring buffer"
 description: "With more than one producer or consumer, threads need coordination when claiming the same slot."
 ---
 
-With more than one producer or consumer, threads need coordination when claiming the same slot.
+**MPMC** means multiple producers, multiple consumers. Several tasks can insert items into one queue and several workers can remove them. Each successful receive transfers one item to one worker.
 
-## Separate claiming a slot from publishing it
+## Shared indices
+
+In a simple ring, a producer reads head, writes a slot and advances head. Two producers may read the same head before either advances it. Both would write the same slot. Two consumers can similarly remove the same item.
+
+A basic design protects the queue with a single mutex. The protected state includes the array, the read and write positions and the number of occupied slots.
+
+| State | Producer action | Consumer action |
+| --- | --- | --- |
+| Empty | Add an item | Wait for data |
+| Partly full | Add an item | Remove an item |
+| Full | Wait for space | Remove an item |
+
+A waiting task must release the mutex so another task can change the queue. Condition variables provide that operation. A nonblocking version can report full or empty immediately instead.
+
+## Slot reservation and publication
 
 Producer A reserves slot 0 and pauses. B reserves slot 1, writes it and advances a shared published position to 2. A consumer sees two available items even though slot 0 is incomplete. Making the reservation counter atomic alone leaves this hole.
 
@@ -26,7 +40,7 @@ put(value)                      get()
 
 The lock keeps the payload write and count change together. Waiting releases the mutex and reacquires it before returning. Keep processing outside the lock. For an interrupt producer use an ISR-safe queue instead.
 
-## Interview question
+## Practice
 
 How would you test for duplicate delivery?
 

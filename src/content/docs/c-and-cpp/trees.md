@@ -3,9 +3,23 @@ title: "Trees"
 description: "A binary tree has up to two children per node. Traversal order determines when a node is visited relative to its children."
 ---
 
-A binary tree has up to two children per node. Traversal order determines when a node is visited relative to its children.
+A **tree** organizes nodes in a hierarchy. The top node is the **root**. A node directly below another node is its **child**. A node with no children is a **leaf**. Each child can be the root of a smaller tree, called a subtree.
 
-## Look up a command by ID
+A **binary tree** has at most two children per node, usually called left and right. Either child pointer can be null. A null root represents an empty tree.
+
+## Traversal
+
+Consider a root with value 8, left child 3 and right child 12. The order depends on when you process the parent relative to each subtree.
+
+| Order | Steps | Values |
+| --- | --- | --- |
+| Preorder | Parent, left, right | 8, 3, 12 |
+| Inorder | Left, parent, right | 3, 8, 12 |
+| Postorder | Left, right, parent | 3, 12, 8 |
+
+A general binary tree allows values in any position. Searching it may require looking at every node. An ordering rule lets you eliminate a whole subtree at each comparison.
+
+## Binary search trees
 
 A binary search tree stores smaller keys to the left and larger keys to the right. Assume keys are unique. Insert 8, 3, 12 and 5 in that order. To find 5, move left at 8, right at 3, then stop at 5.
 
@@ -26,7 +40,7 @@ Search costs one comparison step per level and uses constant stack space here. I
 
 **Traversal** changes when you visit the parent. Inorder gives 3, 5, 8, 12. Preorder gives 8, 3, 5, 12. Postorder gives 5, 3, 12, 8.
 
-## Interview question
+## Practice
 
 Which traversal would you use to free the tree?
 

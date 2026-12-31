@@ -1,11 +1,28 @@
 ---
-title: "Fixed-pool memory allocator"
+title: "Memory pool allocation"
 description: "A fixed-pool allocator hands out blocks from a reserved region and tracks which blocks are free."
 ---
 
-A fixed-pool allocator hands out blocks from a reserved region and tracks which blocks are free.
+A **memory allocator** manages a region of memory. A caller requests a number of bytes, uses the returned storage and releases it when finished. A **pool** reserves that region ahead of time so the allocator has a known upper limit on memory use.
 
-## Allocate from a 4 KiB byte pool
+## Blocks and alignment
+
+Divide the pool into equal-sized chunks. In this design a request can use several adjacent chunks. If the pool starts on an eight-byte boundary and each chunk is eight bytes wide, every allocation starts on an eight-byte boundary.
+
+| Request | Chunks | Reserved | Unused |
+| ---: | ---: | ---: | ---: |
+| 1 byte | 1 | 8 bytes | 7 bytes |
+| 8 bytes | 1 | 8 bytes | 0 bytes |
+| 9 bytes | 2 | 16 bytes | 7 bytes |
+| 24 bytes | 3 | 24 bytes | 0 bytes |
+
+Unused space inside an allocation is **internal fragmentation**. Free space scattered across separate gaps is **external fragmentation** when a contiguous request cannot fit.
+
+## Allocation metadata
+
+The allocator needs a record of which chunks are occupied and where each allocation begins. A first-fit search takes the first consecutive run large enough. On release, the recorded length tells the allocator exactly which chunks to mark free.
+
+## Allocation and release in C
 
 Use 512 chunks of eight bytes. Store the run length at its first chunk, a continuation marker at every other occupied chunk and zero for free space. This costs an additional 1,024 bytes of metadata on an eight-bit-byte target.
 
@@ -49,7 +66,7 @@ Reserve 9 bytes, then 8. The first allocation spans chunks 0 and 1. The second s
 
 The equality scan avoids subtracting unrelated pointers. For a known valid pointer into the same pool, the chunk index is `((unsigned char *)ptr - pool) / STEP`. Both operations here have linear worst-case cost. This single-owner byte pool provides eight-byte alignment and does not implement all the semantics of malloc.
 
-## Interview question
+## Practice
 
 Can a 16-byte request fail with 2 KiB free?
 

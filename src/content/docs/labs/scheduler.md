@@ -3,9 +3,25 @@ title: "Cooperative scheduler"
 description: "A cooperative scheduler picks a ready task after the current task returns or yields."
 ---
 
-A cooperative scheduler picks a ready task after the current task returns or yields.
+A **scheduler** selects the next task to run. In a **cooperative scheduler**, a running task gives control back voluntarily. In this example each task is a function that does a small amount of work and returns. A preemptive scheduler can interrupt a running task and resume it later.
 
-## Run one ready task per step
+## Task state
+
+A task waiting for a delay to expire is blocked. Once the delay has passed it becomes ready. The scheduler chooses a ready task and runs it. When that task returns, its requested delay determines when it becomes eligible again.
+
+| Field | Purpose |
+| --- | --- |
+| `step` | Function to call |
+| `last` | Tick at the previous dispatch |
+| `delay` | Minimum ticks between dispatches |
+
+A task that starts a sensor conversion can save a flag in its own persistent state and return. On its next call it checks whether the result is ready. Ordinary automatic local variables do not retain their values between calls.
+
+## Round-robin selection
+
+Keep a cursor pointing to the next candidate. Skip blocked tasks and stop at the first ready one. Resume the next search just after the task that ran. This gives each continuously ready task a turn.
+
+## Scheduler implementation
 
 Use a fixed task table. A callback performs one bounded unit of work and returns its requested delay in ticks. A zero delay keeps it eligible. Rotate the first candidate after each dispatch so an always-ready task cannot monopolize the loop.
 
@@ -36,7 +52,7 @@ Initialize the cursor and timing fields to zero. Keep the table size fixed and c
 
 For A returning 5 and B returning 0, calls at ticks 0, 0, 1 and 5 run A, B, B and A. If no task runs, the idle path can sleep until the next deadline or event with a platform-safe wakeup sequence.
 
-## Interview question
+## Practice
 
 What if B busy-waits for 100 ms?
 

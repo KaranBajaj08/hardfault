@@ -1,11 +1,24 @@
 ---
-title: "Implement memmove in C"
+title: "memmove in C"
 description: "When two ranges overlap, the copy direction can determine whether unread source bytes are overwritten."
 ---
 
-When two ranges overlap, the copy direction can determine whether unread source bytes are overwritten.
+`memmove` copies bytes between regions that may overlap. Overlap means at least one memory location belongs to both the source range and the destination range. A typical example is removing a byte from a receive buffer by shifting the remaining data left.
 
-## Shift a buffer without destroying the source
+## Copy direction
+
+The result must be the same as if the source bytes were first saved in a temporary array. A direction-aware loop can achieve this without a second buffer.
+
+| Source indices | Destination indices | Safe copy order |
+| --- | --- | --- |
+| 1–4 | 0–3 | Low to high |
+| 0–3 | 1–4 | High to low |
+| 0–1 | 3–4 | Either |
+| 0–3 | 0–3 | No work |
+
+For a left shift of `ABCDE`, copy B into position 0 first. B has already been read when C replaces it at position 1. After four copies the buffer contains `BCDEE`. The final E remains because that last position is outside the destination range. The caller updates the logical length separately.
+
+## Overlapping byte copy in C
 
 Move four bytes from offset 0 to offset 1 in `ABCDE`. A forward loop writes A into B’s slot before reading B. The next iteration copies A again. Starting from the end gives `AABCD`.
 
@@ -32,7 +45,7 @@ Assume valid byte ranges. The scan tests whether the destination starts inside t
 
 Test both directions against library memmove on identical starting buffers. Also test equal addresses, disjoint arrays and zero length.
 
-## Interview question
+## Practice
 
 Why does the reverse loop test i greater than zero?
 
@@ -43,4 +56,4 @@ size_t is unsigned. A test like i greater than or equal to zero never becomes fa
 
 </details>
 
-**Related** · [Implement memcpy in C](/labs/write-memcpy/) · [Pointer arithmetic](/c-and-cpp/pointer-arithmetic/) · [Topic map](/#mind-map)
+**Related** · [memcpy in C](/labs/write-memcpy/) · [Pointer arithmetic](/c-and-cpp/pointer-arithmetic/) · [Topic map](/#mind-map)

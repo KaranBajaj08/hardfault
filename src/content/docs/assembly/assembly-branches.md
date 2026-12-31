@@ -3,9 +3,26 @@ title: "Branches & loops"
 description: "A comparison sets flags. A conditional branch uses those flags to choose the next instruction."
 ---
 
-A comparison sets flags. A conditional branch uses those flags to choose the next instruction.
+A **branch** changes which instruction executes next. An unconditional branch always jumps to its destination. A conditional branch chooses between the destination and the next instruction based on the processor’s condition flags. A **label** gives an address a readable name.
 
-## Count down without wrapping from zero
+## Comparison flags
+
+`cmp r0, #5` computes the flags for R0 minus 5 without saving the subtraction result. If R0 contains 5, the result would be zero and the Z flag becomes 1.
+
+| Flag | Meaning after a subtraction |
+| --- | --- |
+| Z | Result is zero |
+| N | Most significant result bit is set |
+| C | Unsigned subtraction required no borrow |
+| V | Signed subtraction overflowed |
+
+`beq` branches when Z is set. `bne` branches when Z is clear. The processor uses the flags left by the most recent instruction that changed them.
+
+## Loop structure
+
+A loop needs an initial state, a condition, a body and an update. A branch back to an earlier label repeats the body. A test before the first iteration allows the loop to run zero times.
+
+## Array summation
 
 This Thumb function receives an array of unsigned words in R0 and an element count in R1. It returns the unsigned sum in R0.
 
@@ -28,7 +45,7 @@ For input [7, 5], the first pass leaves R2 at 7 and R1 at 1. The second leaves R
 
 CMP sets flags as if subtracting, discarding the result. After comparing two operands, BLO tests unsigned lower and BLT tests signed less than. Equality uses the same zero flag in either interpretation.
 
-## Interview question
+## Practice
 
 Why would moving the pointer increment after SUBS break this loop?
 
@@ -39,4 +56,4 @@ ADDS also sets flags. BNE would test whether the updated address was nonzero ins
 
 </details>
 
-**Related** · [Reading Thumb assembly](/assembly/thumb-basics/) · [Function calls & returns in assembly](/assembly/assembly-calls/) · [Topic map](/#mind-map)
+**Related** · [Thumb assembly](/assembly/thumb-basics/) · [Function calls & returns in assembly](/assembly/assembly-calls/) · [Topic map](/#mind-map)

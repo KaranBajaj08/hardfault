@@ -3,11 +3,23 @@ title: "I²C (I2C)"
 description: "I²C uses a shared clock and data line, pull-ups, and device addresses."
 ---
 
-I²C uses a shared clock and data line, pull-ups, and device addresses.
+**I²C** (Inter-Integrated Circuit) is a synchronous serial bus. A controller supplies a clock and selects a target by address. Several devices can share the same two signal lines and a common electrical reference.
 
-## Read register 0x10 from address 0x48
+- **SCL** carries the clock that times each bit.
+- **SDA** carries addresses, data and acknowledgments in both directions.
 
-SDA carries data and SCL carries the clock. With open-drain signaling, participants pull a line low or release it. Pull-ups restore the high level. Bus capacitance and pull-up resistance determine how quickly the voltage rises.
+The lines use **open-drain** signaling. Devices pull a line low or release it. Pull-up resistors bring released lines high. Both lines are normally high when the bus is idle.
+
+## Transaction format
+
+1. **START** occurs when SDA falls while SCL is high.
+2. The controller sends a seven-bit address and one direction bit. Zero selects a write and one selects a read.
+3. For each eight-bit byte, the transmitter releases SDA on the ninth clock. The receiver pulls it low for ACK or leaves it high for NACK.
+4. **STOP** occurs when SDA rises while SCL is high. A repeated START begins another phase without first releasing the bus with STOP.
+
+During ordinary data bits, SDA stays stable while SCL is high. That is how a receiver distinguishes a data bit from a START or STOP.
+
+## Register read
 
 For a target with an eight-bit register pointer and a combined read transaction, look for this sequence on a logic analyzer.
 
@@ -22,7 +34,7 @@ The address byte is the seven-bit address shifted left, followed by the directio
 
 Four groups of nine clocks take 90 µs at 400 kHz before extra timing or clock stretching. Check the device’s register protocol before assuming a repeated START is required.
 
-## Interview question
+## Practice
 
 Why might a board work at 100 kHz but fail at 400 kHz?
 
@@ -33,4 +45,4 @@ Inspect analog rise times and voltage thresholds, then check target speed limits
 
 </details>
 
-**Related** · [When to use I²C, SPI, or UART](/protocols/choose-protocol/) · [Topic map](/#mind-map)
+**Related** · [I²C, SPI and UART comparison](/protocols/choose-protocol/) · [Topic map](/#mind-map)

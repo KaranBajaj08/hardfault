@@ -3,9 +3,29 @@ title: "Structs"
 description: "A struct groups fields in one object. The compiler may add padding between fields or at the end."
 ---
 
-A struct groups fields in one object. The compiler may add padding between fields or at the end.
+A **structure** groups related values under one name. Each named value is a **member** and has its own type. A sensor reading might contain a channel number and a measured voltage.
 
-## Why does a seven-byte record take twelve bytes?
+```c
+struct Reading {
+    unsigned channel;
+    int millivolts;
+};
+
+struct Reading r = { .channel = 2, .millivolts = 3300 };
+struct Reading *p = &r;
+```
+
+## Member access
+
+Use `r.channel` for a structure object and `p->channel` for a pointer to one. The expression `p->channel` means `(*p).channel`. Writing `p->millivolts = 3290` changes the same object you read through `r`.
+
+Assigning `struct Reading copy = r` creates a separate object. Changing `copy.channel` leaves `r.channel` alone. If a member is a pointer, assignment copies the address. Both structures can still refer to the same data.
+
+## Memory layout
+
+Members appear in declaration order. Each type can require a starting address divisible by a particular number of bytes. The compiler inserts unused bytes, called **padding**, to meet those alignment requirements.
+
+## Alignment and padding
 
 Consider a target where the three integer types below require alignment of one, four and two bytes respectively. A typical ABI lays out the fields in declaration order.
 
@@ -31,7 +51,7 @@ Use `offsetof(struct Sample, timestamp)` and `sizeof(struct Sample)` to check yo
 
 For a wire format, encode each field explicitly in the agreed byte order. Packing alone leaves byte order unresolved and can introduce unaligned accesses.
 
-## Interview question
+## Practice
 
 Why can memcmp disagree with a field-by-field comparison?
 

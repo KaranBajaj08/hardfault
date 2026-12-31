@@ -3,11 +3,26 @@ title: "Lock-free SPSC ring buffer"
 description: "One producer and one consumer can share a ring buffer without a lock when they publish their positions with the right memory ordering."
 ---
 
-One producer and one consumer can share a ring buffer without a lock when they publish their positions with the right memory ordering.
+**SPSC** means single producer, single consumer. One execution context adds items and one removes them. For example, one UART receive handler might supply bytes to one parser task. A second writer would break the ownership rule.
 
-## Give each index one writer
+## Slot ownership
 
-The producer owns head. The consumer owns tail. The producer must publish a filled slot before the consumer reads it. The consumer must finish reading before the producer reuses that slot. Both directions need ordering.
+Each slot changes hands in a fixed sequence.
+
+1. The producer checks for free space by reading the consumer’s position.
+2. It writes a byte into the free slot and publishes the new head.
+3. The consumer observes the new head and reads the byte.
+4. It publishes the new tail, allowing the producer to reuse that slot.
+
+Only the producer changes head, but the consumer reads it. The same relationship applies in reverse to tail. Both indices therefore need safe cross-context access.
+
+## Memory ordering
+
+A **release store** publishes the preceding work. An **acquire load** that observes that publication lets the reader rely on the earlier work. This protects the ordinary bytes in the array without making every byte atomic. The index operations must also be lock-free on the target for this implementation to qualify as lock-free.
+
+## C11 implementation
+
+The following ring uses eight slots. Static initialization sets both indices to zero. Each operation returns immediately if it cannot proceed.
 
 ```c
 #include <stdatomic.h>
@@ -39,7 +54,7 @@ Seven bytes fit. The mask works because eight is a power of two. Each side can r
 
 Check `atomic_is_lock_free` for both indices and verify toolchain and platform ISR support before using this from an interrupt. C11 permits implementations that use locks.
 
-## Interview question
+## Practice
 
 What breaks if two interrupts can produce concurrently?
 

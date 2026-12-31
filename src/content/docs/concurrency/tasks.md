@@ -3,9 +3,22 @@ title: "FreeRTOS tasks & scheduling"
 description: "A blocked task is waiting for an event or timeout. When that wait ends, it becomes ready and can be scheduled."
 ---
 
-A blocked task is waiting for an event or timeout. When that wait ends, it becomes ready and can be scheduled.
+FreeRTOS is a real-time operating system for embedded devices. A **task** is a function with its own execution state. In FreeRTOS each task has a stack and a task control block (TCB). The kernel uses the TCB to track information such as the task’s priority and saved stack position.
 
-## Who runs after a byte arrives?
+On a single core, only one task executes at a time. The **scheduler** chooses which ready task runs. A **context switch** saves enough of the current task’s state to resume it later and restores the next task’s state.
+
+## Task states
+
+| State | Meaning | Example |
+| --- | --- | --- |
+| Running | Currently executing | Decoding a packet |
+| Ready | Eligible to run | Packet available, CPU busy |
+| Blocked | Waiting for an event or timeout | Waiting on an empty queue |
+| Suspended | Explicitly removed from scheduling | Disabled by another task until resumed |
+
+In a preemptive configuration a higher-priority task becoming ready can interrupt a lower-priority task. Equal-priority tasks can share CPU time at tick boundaries when time slicing is enabled. A blocked task consumes no CPU while it waits.
+
+## Task switching
 
 Assume single-core FreeRTOS with preemption enabled. A priority-3 decoder waits on an empty queue. A priority-1 logger runs. Larger task priority numbers take precedence.
 
@@ -20,7 +33,7 @@ The ISR uses an allowed interrupt priority and a FromISR API. If a higher-priori
 
 A high-priority poll loop can starve the logger. Waiting on the queue releases the CPU. For periodic sampling, delaying until an absolute tick target keeps work time from accumulating into the period.
 
-## Interview question
+## Practice
 
 Can taskYIELD guarantee time for the logger?
 

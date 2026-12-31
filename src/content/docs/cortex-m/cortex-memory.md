@@ -3,9 +3,22 @@ title: "Cortex-M memory map"
 description: "The core defines address regions; the chip reference manual gives the actual flash, SRAM, and peripheral ranges."
 ---
 
-The core defines address regions; the chip reference manual gives the actual flash, SRAM, and peripheral ranges.
+A **memory map** describes which resource responds to each address. Cortex-M4 uses a 32-bit address space. Each address identifies one byte, so the space spans `0x00000000` through `0xFFFFFFFF`, a total of 4 GiB. Only some of those addresses correspond to installed memory or devices.
 
-## Locate an address from a crash dump
+## Address ranges
+
+A 32-bit word occupies four consecutive bytes. A word starting at `0x20000000` occupies addresses through `0x20000003`. The next aligned word starts at `0x20000004`. The address identifies a location. The load or store instruction determines the access width.
+
+## Memory types
+
+- **Flash** commonly stores instructions and constants that survive power loss.
+- **SRAM** commonly stores writable variables, stacks and buffers.
+- **Peripheral space** exposes device registers. A read can change device state.
+- **System space** contains processor controls such as interrupt controller registers.
+
+Use the core documentation for architectural regions, the chip manual for implemented ranges and the linker map for where your program placed each object.
+
+## Cortex-M4 address regions
 
 Start with the Cortex-M4 architectural region, then check which addresses the particular chip implements. The ranges below describe landmarks in the default map. A device may implement only a small portion of each region.
 
@@ -20,7 +33,7 @@ Suppose a chip implements 64 KiB of SRAM from `0x20000000`. Its last valid byte 
 
 For a fault, inspect the stacked PC and disassemble the access. Check fault status before relying on a reported fault address. Some faults do not supply a valid address.
 
-## Interview question
+## Practice
 
 Does an address inside the SRAM region guarantee writable memory?
 

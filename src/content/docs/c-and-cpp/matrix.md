@@ -3,11 +3,31 @@ title: "2D arrays and matrices"
 description: "In a C two-dimensional array, each row is stored contiguously, followed by the next row."
 ---
 
-In a C two-dimensional array, each row is stored contiguously, followed by the next row.
+A **two-dimensional array** in C is an array of rows. Each row is itself an array with a fixed number of elements. The first index selects the row and the second selects the column. Both start at zero.
 
-## Crop a camera frame with padded rows
+```c
+int a[2][3] = {
+    {10, 11, 12},
+    {20, 21, 22}
+};
+```
 
-A monochrome camera delivers four visible bytes per row. DMA starts each row eight bytes after the previous one. That distance is the **stride**. Pixel `(x, y)` lives at byte offset `y * stride + x` in the flat buffer.
+The expression `a[1][2]` selects 22. The expression `a[1]` selects the entire second row.
+
+## Row-major layout
+
+C stores all three elements of row 0 before row 1. If an `int` occupies four bytes, each row occupies 12 bytes. Element `a[1][2]` starts 12 + 8 = 20 bytes from the beginning.
+
+| Expression | Meaning | Advancement on adding 1 |
+| --- | --- | --- |
+| `a` in pointer arithmetic | Pointer to a row | 12 bytes |
+| `a[0]` in pointer arithmetic | Pointer to an integer | 4 bytes |
+
+A function parameter such as `int a[][3]` supplies the row width the compiler needs for indexing. Image buffers often provide the row width in bytes separately.
+
+## Image stride and cropping
+
+A monochrome camera delivers four visible bytes per row. The camera’s direct memory access (DMA) engine writes each row starting eight bytes after the previous one. That distance is the **stride**. Pixel `(x, y)` lives at byte offset `y * stride + x` in the flat buffer.
 
 | Row | Visible offsets | Padding |
 | --- | --- | --- |
@@ -25,9 +45,9 @@ for (size_t y = 0; y < 2; ++y)
 
 For variable dimensions, validate the origin first, then check `width <= visible_width - x` and the corresponding height bound. Verify that the last row fits the allocation before forming any pointers.
 
-## Interview question
+## Practice
 
-Can a function taking unsigned char ** accept crop directly?
+Can a function taking `unsigned char **` accept `crop` directly?
 
 <details>
 <summary>Show answer</summary>

@@ -3,9 +3,24 @@ title: "UART"
 description: "UART sends asynchronous serial data with an agreed baud rate and frame format."
 ---
 
-UART sends asynchronous serial data with an agreed baud rate and frame format.
+A **UART** (universal asynchronous receiver/transmitter) converts parallel bytes into a serial stream of bits and assembles received bits back into bytes. Each endpoint uses its own clock. The two devices agree on a bit rate and frame format in advance.
 
-## Decode one byte on the wire
+## Connections
+
+Connect the transmitter (TX) of one device to the receiver (RX) of the other, and vice versa for two-way communication. Use a common ground for a typical single-ended logic-level connection. Check that the electrical interfaces are compatible. A logic-level MCU UART needs an appropriate transceiver to connect to an RS-232 interface.
+
+## Frame format
+
+| Field | Purpose |
+| --- | --- |
+| Start bit | Marks the beginning of a character and establishes sampling timing |
+| Data bits | Carry the character, commonly eight bits |
+| Optional parity | Detects an odd number of bit errors across data and parity |
+| Stop bits | Return the line to its idle level for the required interval |
+
+The **baud rate** counts symbols per second. On an ordinary binary UART, one symbol represents one bit. Dividing the baud rate by the total number of bits in each frame gives the maximum character rate.
+
+## 8N1 timing
 
 A typical logic-level UART idles high. A falling start edge tells the receiver when to begin sampling using its own clock. With 8N1, a frame contains one start bit, eight data bits, no parity and one stop bit.
 
@@ -15,7 +30,7 @@ The maximum continuous payload rate is 11,520 bytes per second before packet ove
 
 For garbled output, verify compatible voltage levels, common ground, crossed TX/RX, baud and frame format. A repeated `0x55` gives alternating data bits for measuring timing.
 
-## Interview question
+## Practice
 
 How does a framing error differ from an overrun?
 

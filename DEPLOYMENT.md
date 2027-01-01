@@ -20,7 +20,7 @@ The site is a static Astro + Starlight build. Use **Cloudflare Pages Free**, not
 | Node version | 22 (also specified in `.node-version`) |
 
 5. Deploy and wait for the build to succeed. Cloudflare assigns the actual `*.pages.dev` URL; no address is reserved by this document.
-6. Set the build environment variable `SITE_URL` to that production HTTPS URL and redeploy to enable canonical URLs and sitemap generation using the correct address.
+6. Keep `site` in `astro.config.mjs` and the sitemap URL in `public/robots.txt` set to the public domain. Check `/sitemap-index.xml` after deployment.
 7. Open the homepage and `/c-and-cpp/bit-manipulation/` in a signed-out browser. Check search, chapter navigation, code formatting, and the expandable exercise answers on mobile and desktop.
 
 Do not enable a paid plan or purchase a domain for this setup. Future pushes to `main` publish automatically; other branches can receive preview deployments.
@@ -43,7 +43,7 @@ The first deployment succeeded from commit `63da60e`.
 - First chapter: https://hardfault.pages.dev/c-and-cpp/bit-manipulation/
 - Repository: https://github.com/KaranBajaj08/hardfault
 - Production branch: `main`, with automatic deployments enabled.
-- Build variable: `SITE_URL=https://hardfault.pages.dev` (configured at initial deployment).
+- Public domain: https://learnhardfault.com/ (the original `SITE_URL` variable is no longer used).
 - Hosting: Cloudflare Pages Free, using the included subdomain; no paid plan or custom domain was added.
 
 Reference: https://developers.cloudflare.com/pages/framework-guides/deploy-an-astro-site/

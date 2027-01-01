@@ -2,8 +2,8 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
 export default defineConfig({
-  // Set SITE_URL to the production Pages URL after its first deployment.
-  site: process.env.SITE_URL || undefined,
+  // Keep canonical links and sitemap entries on the public domain across deployments.
+  site: 'https://learnhardfault.com',
   output: 'static',
   integrations: [
     starlight({

@@ -1,0 +1,128 @@
+---
+title: "Registers & peripherals"
+description: "Memory-mapped registers let firmware read and control peripherals through loads and stores."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **peripheral** is a hardware block that performs a specific function, such as sending serial data or counting clock ticks. A **peripheral register** is a location through which software controls that block or reads its state.
+
+In a memory-mapped system, the chip assigns each register an address. A CPU load or store to that address reaches the device. The reference manual usually gives a base address for the block and an offset for each register.
+
+<ChipNote kind="fact">
+
+The offset in a peripheral manual is usually measured in bytes. Adding four to a pointer to 32-bit words advances sixteen bytes on a byte-addressed MCU.
+
+</ChipNote>
+
+## Register fields
+
+Suppose a peripheral starts at `0x40001000`. Its control register at offset `0x04` is at `0x40001004`.
+
+| Bits | Field | Meaning |
+| --- | --- | --- |
+| 0 | Enable | 1 starts the peripheral |
+| 2–1 | Mode | Selects one of four modes |
+| 31–3 | Reserved | Follow the manual’s write rules |
+
+With all other bits zero, `0x05` enables the peripheral and selects mode 2. Device headers typically expose registers as `volatile` objects so the compiler emits the requested accesses. Check whether a field is read-only, writable or has side effects before choosing how to update it.
+
+<ChipNote kind="try">
+
+A register at base 0x40002000 has offset 0x0C. Which element of a 32-bit register array is it?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+Element 3. Each element spans four bytes, so index 3 reaches 0x4000200C.
+
+</details>
+
+## Write-one-to-clear flags
+
+A peripheral exposes two pending flags. Bit 0 means receive complete and bit 1 means overrun. Both are set. The manual describes a write-one-to-clear status register, where writing zero leaves a flag alone.
+
+```c
+// STATUS is a volatile, 32-bit MMIO register.
+STATUS = 1u << 0;
+```
+
+The write sends `01` to the two low bits. The peripheral clears receive complete and leaves overrun pending. A read-modify-write such as `STATUS |= 1u` would read `11` and write `11`, acknowledging both.
+
+For an ordinary control register you may need to preserve other bits. Check reserved bits, access width and read side effects. Prefer dedicated set and clear aliases when available. A volatile access alone cannot protect a multi-instruction update from an interrupt.
+
+<ChipNote kind="warning">
+
+A register with both control fields and write-one-to-clear flags needs a device-specific write value. Copying the entire read value can acknowledge unrelated flags.
+
+</ChipNote>
+
+## Control field updates
+
+Consider an ordinary read/write control register. Bits 5 through 3 select a mode. The value is 0xB7 and the new mode is 2. First remove the old field and then insert the new value.
+
+```c
+uint32_t mask = 7u << 3;
+uint32_t old = CTRL;
+CTRL = (old & ~mask) | ((2u << 3) & mask);
+```
+
+The mask is 0x38. Clearing the field gives 0x87. The shifted mode contributes 0x10, giving 0x97. Bits outside the field retain their previous values only if no competing writer changes them between the read and write. This example assumes that reading is harmless and that all unrelated bits permit write-back.
+
+<ChipNote kind="debug">
+
+Compare the generated load and store widths with the documented access width. A peripheral might require word transfers even when only its low eight bits are useful.
+
+</ChipNote>
+
+## Common interview questions
+
+**What is the purpose of a SET alias?**
+
+Writing a one requests a change to that bit in hardware. Other bits are left alone without a CPU read-modify-write sequence.
+
+**Can two tasks safely use volatile to edit separate fields?**
+
+Both can read the same old value and overwrite each other. Serialize updates or use appropriate hardware operations.
+
+**Why might opening a debugger register window change the bug?**
+
+A debugger read can consume FIFO data or clear a read-to-clear flag. Disable automatic refresh and inspect a software snapshot instead.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. Which mask selects bits 7 through 4?
+2. What value clears only pending bit 2 in a pure W1C register?
+3. What does reading a write-only register return?
+4. Why disable a debugger’s automatic FIFO refresh?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. 0xF0, four ones shifted left four places.
+2. 0x04. A one acknowledges just that bit.
+3. Only the device manual can specify that behavior. Keep a software shadow when appropriate.
+4. Each read can remove a byte the application needs.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Address | Base plus byte offset |
+| Field read | Mask, then shift right |
+| Field replacement | Clear the field, insert masked new bits |
+| W1C acknowledgment | Write ones only for selected flags |
+
+## References
+
+- [STM32 Cortex-M4 programming manual](https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf)
+
+**Related** · [Interrupts](/hardware/irq/) · [Topic map](/#mind-map)

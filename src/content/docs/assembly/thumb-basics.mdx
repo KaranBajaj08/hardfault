@@ -1,0 +1,137 @@
+---
+title: "Thumb assembly"
+description: "Read register moves, memory loads and stores, and arithmetic in Cortex-M disassembly."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+**Assembly language** represents machine instructions with short names called **mnemonics**. Cortex-M processors execute Thumb instructions. Depending on the instruction and core, an instruction can occupy two or four bytes. A disassembler translates the machine code back into readable instructions.
+
+<ChipNote kind="fact">
+
+A load copies data from memory into a register. Changing the register afterward leaves memory unchanged until a store occurs.
+
+</ChipNote>
+
+## Instruction syntax
+
+In `adds r2, r0, #4`, the mnemonic is `adds`. The destination is R2. The inputs are R0 and the constant 4. If R0 holds 10, the result in R2 is 14. The S suffix indicates that condition flags are updated.
+
+| Operand | Meaning |
+| --- | --- |
+| `r0` | Value held in register R0 |
+| `#4` | Constant encoded in the instruction |
+| `[r0]` | Memory at the address held in R0 |
+| `[r0, #4]` | Memory four bytes beyond that address |
+
+## Data movement
+
+`mov r1, r0` copies the contents of R0 into R1. `ldr r1, [r0]` treats those contents as an address and reads memory. This distinction is the assembly equivalent of copying a pointer versus dereferencing it in C.
+
+<ChipNote kind="try">
+
+Memory contains bytes 34 12 00 00 in hex at a word-aligned address. What does a little-endian halfword load return?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+0x1234. The lower-addressed byte supplies the low eight bits.
+
+</details>
+
+## Load and store instructions
+
+Assume R0 contains `0x20000000` and the 32-bit word at `0x20000004` holds 9. In this Cortex-M example, brackets mean a memory access and a hash marks an immediate operand.
+
+```asm
+ldr  r1, [r0, #4]
+adds r1, r1, #1
+str  r1, [r0, #4]
+bx   lr
+```
+
+| Instruction | Effect |
+| --- | --- |
+| LDR | R1 receives 9 from base plus four bytes |
+| ADDS | R1 becomes 10 and condition flags update |
+| STR | Memory at the same address becomes 10 |
+| BX LR | Returns to the caller in an ordinary function |
+
+For a pointer to 32-bit unsigned words the update resembles `p[1] += 1`. R0 stays unchanged. LDRB reads one byte and zero-extends it. LDRSB sign-extends a byte, so loading `0xFF` gives `0xFFFFFFFF`.
+
+<ChipNote kind="warning">
+
+The offset in a disassembled load is a byte displacement. A C pointer increment can advance multiple bytes depending on the element type.
+
+</ChipNote>
+
+## Signed and unsigned loads
+
+Assume R0 points to the bytes 0x80, 0xFF, 0x00 and 0x00 on a little-endian Cortex-M4.
+
+| Instruction | R1 after execution | Interpretation |
+| --- | --- | --- |
+| `ldrb r1, [r0]` | 0x00000080 | Unsigned byte 128 |
+| `ldrsb r1, [r0]` | 0xFFFFFF80 | Signed byte −128 |
+| `ldrh r1, [r0]` | 0x0000FF80 | Unsigned halfword 65408 |
+| `ldrsh r1, [r0]` | 0xFFFFFF80 | Signed halfword −128 |
+
+The signed variants repeat the sign bit into the upper bits. The unsigned variants fill them with zeros. Decide which interpretation the C expression requires before tracing the arithmetic that follows.
+
+<ChipNote kind="debug">
+
+If values above 127 become negative, inspect the declared element type and look for sign-extending loads. Compare the raw memory byte with the full destination register.
+
+</ChipNote>
+
+## Common interview questions
+
+**What does a byte store do to the source register?**
+
+It writes the low eight bits to the addressed byte. The source register retains its value.
+
+**How do you recognize a pointer dereference?**
+
+A memory operand uses a register as an address, often shown in brackets. An ordinary register move simply copies a value.
+
+**Is the increment atomic if the word is aligned?**
+
+An interrupt can update the word between LDR and STR. The final store can overwrite that change even if each individual access is indivisible.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. What address is used by `[r0, #8]` if R0 is 0x20000010?
+2. What is 0xFF after unsigned byte extension?
+3. How many bytes does STRH write?
+4. What does MOV change in memory?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. 0x20000018. The displacement is eight bytes.
+2. 0x000000FF.
+3. Two bytes, the low halfword.
+4. An ordinary register move has no direct memory write.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| MOV | Register or immediate transfer |
+| LDR and STR | Word load and store |
+| B or H suffix on loads | Byte or halfword |
+| LDRSB and LDRSH | Sign-extending loads |
+
+## References
+
+- [STM32 Cortex-M4 programming manual](https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf)
+
+**Related** · [Cortex-M programmer’s model](/cortex-m/cortex-registers/) · [Interrupt race conditions](/concurrency/race/) · [Topic map](/#mind-map)

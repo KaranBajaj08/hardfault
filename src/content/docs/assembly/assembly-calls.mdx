@@ -1,0 +1,136 @@
+---
+title: "Function calls & returns in assembly"
+description: "A function call uses the calling convention to pass arguments, return a result, and preserve required registers."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **function call** transfers execution to another function and records where execution should resume. The calling convention defines how the caller passes arguments, how the callee returns a result and which registers each must preserve.
+
+<ChipNote kind="fact">
+
+BL updates LR. A nested BL replaces the previous return link unless the caller has already saved it.
+
+</ChipNote>
+
+## Arguments and results
+
+For ordinary 32-bit integer arguments under the Arm procedure call standard, the first four use R0 through R3. Additional arguments go on the stack. A single 32-bit integer result returns in R0.
+
+```asm
+add_two:
+    adds r0, r0, r1
+    bx   lr
+```
+
+For `add_two(3, 4)`, R0 starts at 3 and R1 at 4. The addition places 7 in R0. The caller reads the result there after the return.
+
+## Return address
+
+`bl add_two` branches to the function and writes the return link into LR. The leaf function above makes no further calls, so it can return directly with `bx lr`. If a function executes another BL, the new call overwrites LR. The function must keep its original return link somewhere safe.
+
+<ChipNote kind="try">
+
+SP starts at 0x20001000. A function pushes R4, R5 and LR. Is the resulting stack eight-byte aligned?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+No. Twelve bytes leave SP at 0x20000FF4. Reserve another four bytes before a public call and undo that adjustment afterward.
+
+</details>
+
+## Nested function calls
+
+Implement a function that returns `x + transform(x)` for an unsigned 32-bit argument. Under the usual Arm procedure call standard, x arrives in R0 and a word-sized result returns in R0. The call can overwrite R0 and LR.
+
+```asm
+combine:
+    push {r4, lr}
+    mov  r4, r0
+    bl   transform
+    adds r0, r0, r4
+    pop  {r4, pc}
+```
+
+Saving R4 protects the caller’s value. Saving LR protects the original return address before BL writes a new link. The called function must preserve R4, so it still holds x after the call.
+
+If x is 6 and transform returns 14, ADDS computes 20. POP restores the original R4 and transfers the saved link into PC. Saving two words keeps an initially eight-byte-aligned stack aligned at the call boundary.
+
+<ChipNote kind="warning">
+
+An argument offset is relative to the current stack pointer. Copying an offset from before the prologue can read a saved register instead.
+
+</ChipNote>
+
+## Arguments on the stack
+
+Suppose a function takes five ordinary 32-bit integer arguments and follows the base Arm procedure call convention. The fifth arrives at the caller’s stack pointer on entry.
+
+```asm
+push {r4, lr}
+ldr  r4, [sp, #8]
+adds r0, r0, r4
+pop  {r4, pc}
+```
+
+The push moves SP down eight bytes. The fifth argument stays at its original address, now eight bytes above SP. This function adds the first and fifth arguments, ignores the middle three and returns their sum. Add more local storage and the offset must change accordingly.
+
+<ChipNote kind="debug">
+
+If a call returns to the wrong location, inspect LR just before BL, the saved link in the frame and SP at the matching pop. Confirm that every exit path restores the same number of bytes.
+
+</ChipNote>
+
+## Common interview questions
+
+**When can a function omit a stack frame?**
+
+A leaf function can keep all needed values in caller-saved registers and return through LR when no stack storage is required.
+
+**What is a tail call?**
+
+A function can restore its frame and branch to another function that returns directly to the original caller when the calling convention allows it.
+
+**Could you keep x in R2 instead?**
+
+The callee may overwrite R2 under the calling convention. Save x in a preserved register or stack slot unless you have a stronger guarantee.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. Where does the third ordinary word argument arrive?
+2. What is the first stack argument offset after saving four words?
+3. Why preserve R4 before using it?
+4. What does a pop into PC accomplish?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. R2. Argument numbering starts with R0.
+2. 16 bytes if there were no other adjustments.
+3. The caller is entitled to its original R4 value on return.
+4. It restores the saved return address directly into the instruction flow.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| BL | Call and save link |
+| BX LR | Return through the link |
+| R0 | Ordinary word result |
+| Public call boundary | Keep SP eight-byte aligned under AAPCS32 |
+
+## References
+
+- [Arm procedure call standard for 32-bit systems](https://github.com/ARM-software/abi-aa/blob/main/aapcs32/aapcs32.rst)
+- [STM32 Cortex-M4 programming manual](https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf)
+
+**Related** · [Thumb assembly](/assembly/thumb-basics/) · [Function calls & stack frames](/hardware/frames/) · [Topic map](/#mind-map)

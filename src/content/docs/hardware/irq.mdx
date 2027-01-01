@@ -1,0 +1,123 @@
+---
+title: "Interrupts"
+description: "An interrupt lets a device request CPU attention without waiting for software to poll it."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+An **interrupt** is a request for the processor to handle an event. An interrupt service routine, or **ISR**, is the function that runs in response. Common sources include a pin changing level, a timer expiring and a serial port receiving data.
+
+With **polling**, software repeatedly reads a status bit. With interrupts, the CPU can perform other work or sleep between events. Entering and leaving a handler costs time, so very frequent events are often grouped together.
+
+<ChipNote kind="fact">
+
+An interrupt can be pending while another handler is active. Pending state alone usually cannot tell you how many edges occurred.
+
+</ChipNote>
+
+## Interrupt states
+
+- **Enabled** means the source is allowed to request service at that layer. The device and interrupt controller often have separate enables.
+- **Pending** means the controller has recorded a request that has yet to be serviced.
+- **Active** means the processor has entered the handler and has yet to complete it.
+
+An interrupt can become pending again while active. A mask can delay service. **Interrupt latency** is the time from a request to the start of its handler. For a receive buffer, the time until the first byte is removed also matters.
+
+<ChipNote kind="try">
+
+A peripheral produces an event every 25 µs. Interrupts are masked for 80 µs. Can a single pending flag preserve every event?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+No. Several events can set the same flag before it is cleared. Use a peripheral counter, capture unit or FIFO.
+
+</details>
+
+## UART receive interrupt
+
+A UART (serial port) finishes receiving a byte and places it in a first-in, first-out buffer (FIFO). Once the configured threshold is reached, the peripheral asserts a request. The interrupt controller records it as pending. If enabled, unmasked and high enough in priority, the CPU enters the handler.
+
+1. Read status and identify the active source. Several sources may share a vector.
+2. Service it using the sequence specified for that device. Reading data may remove the receive condition.
+3. Pass the bytes to a buffer, record any loss and wake a consumer.
+4. Return so the interrupted code or a newly scheduled task can run.
+
+With a 16-byte FIFO and a threshold of 12, four empty slots remain. At 1 Mbaud with 8N1, each byte takes 10 µs. After 40 µs of continuous traffic the FIFO can already be full. Budget masking, higher-priority handlers and time to the first read.
+
+<ChipNote kind="warning">
+
+Measuring only handler duration misses time spent waiting for the handler to start.
+
+</ChipNote>
+
+## Latency budget
+
+A deadline applies to the operation that keeps the device running. For a receive port, that operation might be the first FIFO read.
+
+| Contribution | Worst case in this example |
+| --- | ---: |
+| Remaining masked section | 12 µs |
+| Higher-priority work | 14 µs |
+| Entry and dispatch | 3 µs |
+| Handler work up to the read | 6 µs |
+
+For this sequence the first read occurs after 35 µs. With a conservative budget of 40 µs that leaves 5 µs. A second higher-priority arrival can erase the margin, so include all arrivals possible in that window.
+
+<ChipNote kind="debug">
+
+Capture the external request and a GPIO transition near handler entry on separate analyzer channels. A second transition after servicing the device separates entry delay from service time.
+
+</ChipNote>
+
+## Common interview questions
+
+**How do edge and level requests differ?**
+
+An edge represents a transition. A level represents a condition that can keep requesting service while asserted.
+
+**Why use a receive threshold below capacity?**
+
+The unfilled slots absorb additional traffic during interrupt latency. A lower threshold buys time at the cost of more frequent interrupts.
+
+**Why does the handler immediately run again?**
+
+A level-sensitive request can remain asserted while the FIFO exceeds its threshold. Clearing only the controller’s pending bit leaves the peripheral asking for service.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. How many bits are in an 8N1 character including framing?
+2. How much time do three empty slots buy at 10 µs per byte?
+3. What if higher-priority work increases by 8 µs in this example?
+4. Which signal distinguishes a masked interrupt from missing data?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. Ten. Start, eight data bits and stop.
+2. About 30 µs until full under continuous traffic.
+3. The first read moves to 43 µs, beyond the 40 µs budget.
+4. Check the peripheral’s raw status together with its interrupt enable and controller pending state.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Source | Peripheral status |
+| Pending | Request recorded |
+| Active | Handler entered |
+| Latency | Request to handler entry |
+
+## References
+
+- [STM32 Cortex-M4 programming manual](https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf)
+
+**Related** · [Interrupt service routines](/cortex-m/write-isr/) · [Topic map](/#mind-map)

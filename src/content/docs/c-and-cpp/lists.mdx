@@ -1,0 +1,151 @@
+---
+title: "Linked lists"
+description: "A singly linked list stores a pointer to the next node in each node. Reversing it changes those pointers."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **linked list** stores elements in individual objects called nodes. A node contains data and a link to another node. In a singly linked list, each link points to the next node. The nodes can occupy unrelated memory addresses.
+
+The **head** points to the first node. A null head represents an empty list. The last node’s next pointer is null.
+
+<ChipNote kind="fact">
+
+A pointer to a node lets you edit that node. A pointer to the link that points at it also lets you replace or remove it, including when that link is the head.
+
+</ChipNote>
+
+## Traversal and insertion
+
+Starting at the head, follow `next` once per element. Reaching the fifth node requires following four links. This makes lookup by position linear in the list length.
+
+```c
+// Insert an existing node at the front.
+node->next = head;
+head = node;
+```
+
+The first assignment preserves the old list. The second makes the new node reachable. This takes constant time even for a long list. To remove the first node, save its address and advance the head before returning the node to its owner.
+
+Firmware often uses a pool of preallocated nodes. A node must remain alive while any list still refers to it.
+
+<ChipNote kind="try">
+
+Insert A, then B, then C at the head of an empty list. In what order will traversal visit them?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+C, B, A. Each insertion makes the existing head the new node’s successor.
+
+</details>
+
+## List reversal
+
+Suppose a driver owns a completed chain of buffers A → B → C. To reverse the chain, keep a pointer to the reversed prefix and one to the untouched suffix. Save the next link before overwriting it.
+
+```c
+struct Node { struct Node *next; int value; };
+
+struct Node *reverse(struct Node *head) {
+    struct Node *prev = 0;
+    while (head) {
+        struct Node *next = head->next;
+        head->next = prev;
+        prev = head;
+        head = next;
+    }
+    return prev;
+}
+```
+
+| After step | Reversed | Untouched |
+| --- | --- | --- |
+| 1 | A | B → C |
+| 2 | B → A | C |
+| 3 | C → B → A | Empty |
+
+Assign the return value back to the list head. The old head now terminates the chain. This takes linear time and constant extra space. It assumes an acyclic chain and exclusive access while links change.
+
+<ChipNote kind="warning">
+
+Returning a removed node to a pool before reading its next link can lose the rest of the list. Pool management can immediately overwrite that link.
+
+</ChipNote>
+
+## Removal by value
+
+The reversal example above defines `struct Node`. Using the same type, remove only the first matching node. Return it to the caller so the caller can release it or reuse it.
+
+```c
+struct Node *detach(struct Node **link, int key) {
+    while (*link && (*link)->value != key)
+        link = &(*link)->next;
+    struct Node *found = *link;
+    if (found) {
+        *link = found->next;
+        found->next = 0;
+    }
+    return found;
+}
+```
+
+Call `detach(&head, 4)` on 2 → 4 → 7. Initially link points at the head variable. After one iteration it points at the next field of node 2. Assigning through it connects 2 directly to 7. The same assignment updates head if the first node matches.
+
+<ChipNote kind="debug">
+
+If traversal never ends, record node addresses for a bounded number of steps. Repeated addresses reveal a cycle even when all stored values are identical.
+
+</ChipNote>
+
+## Common interview questions
+
+**How do you find the middle in one pass?**
+
+Advance one pointer once and another twice while two hops are possible. The slower pointer reaches the second middle for an even length with the usual fast-pointer loop.
+
+**What makes appending constant time?**
+
+Keep a tail pointer. Update both head and tail on the first insertion and when removing the last node.
+
+**How would you detect a cycle before changing any links?**
+
+Advance one pointer by one node and another by two. Check both fast-pointer hops for null. Meeting after advancing implies a cycle. Reaching null rules one out.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. What does reversing an empty list return?
+2. How many links must be followed to reach index 6 from index 0?
+3. What remains after detaching 4 from 4 → 4 → 7?
+4. What should happen if no node matches?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. Null. The loop runs zero times.
+2. Six. The head already identifies index 0.
+3. The second 4 and 7. The search stops at its first match.
+4. Return null and leave every link unchanged.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| First node | Follow head |
+| Next node | Follow next |
+| Insert at front | O(1) |
+| Search and reversal | O(n) |
+
+## References
+
+- [C11 committee draft N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+
+**Related** · [Memory pool allocation](/labs/allocator/) · [Topic map](/#mind-map)

@@ -1,0 +1,157 @@
+---
+title: "Cooperative scheduler"
+description: "A cooperative scheduler picks a ready task after the current task returns or yields."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **scheduler** selects the next task to run. In a **cooperative scheduler**, a running task gives control back voluntarily. In this example each task is a function that does a small amount of work and returns. A preemptive scheduler can interrupt a running task and resume it later.
+
+<ChipNote kind="fact">
+
+Cooperative tasks share execution time by returning control. A ready task may still wait for the longest uninterrupted step in progress.
+
+</ChipNote>
+
+## Task state
+
+A task waiting for a delay to expire is blocked. Once the delay has passed it becomes ready. The scheduler chooses a ready task and runs it. When that task returns, its requested delay determines when it becomes eligible again.
+
+| Field | Purpose |
+| --- | --- |
+| `step` | Function to call |
+| `last` | Tick at the previous dispatch |
+| `delay` | Minimum ticks between dispatches |
+
+A task that starts a sensor conversion can save a flag in its own persistent state and return. On its next call it checks whether the result is ready. Ordinary automatic local variables do not retain their values between calls.
+
+## Round-robin selection
+
+Keep a cursor pointing to the next candidate. Skip blocked tasks and stop at the first ready one. Resume the next search just after the task that ran. This gives each continuously ready task a turn.
+
+<ChipNote kind="try">
+
+Tasks A, B and C are ready and the cursor points to B. B requests a long delay. What are the next three selections including B?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+B, C, A if the other tasks remain ready. B’s delay excludes it on the next pass.
+
+</details>
+
+## Scheduler implementation
+
+Use a fixed task table. A callback performs one bounded unit of work and returns its requested delay in ticks. A zero delay keeps it eligible. Rotate the first candidate after each dispatch so an always-ready task cannot monopolize the loop.
+
+```c
+#include <stddef.h>
+#include <stdint.h>
+#include <stdbool.h>
+typedef uint32_t (*Step)(void);
+typedef struct { Step step; uint32_t last, delay; } Task;
+
+bool dispatch(Task *tasks, size_t n, size_t *cursor,
+              uint32_t now) {
+    for (size_t i = 0; i < n; ++i) {
+        size_t k = *cursor;
+        *cursor = (k + 1) % n;
+        Task *t = &tasks[k];
+        if (!t->step || (uint32_t)(now - t->last) < t->delay)
+            continue;
+        t->last = now;
+        t->delay = t->step();
+        return true;
+    }
+    return false;
+}
+```
+
+Initialize the cursor and timing fields to zero. Keep the table size fixed and call dispatch repeatedly with a fresh tick. Delays run from dispatch time. Unsigned subtraction handles a crossing of zero provided the elapsed time fits in the counter and the scheduler checks before it wraps again.
+
+For A returning 5 and B returning 0, calls at ticks 0, 0, 1 and 5 run A, B, B and A. If no task runs, the idle path can sleep until the next deadline or event with a platform-safe wakeup sequence.
+
+<ChipNote kind="warning">
+
+A static local is shared across calls. For two sensors using the same callback, keep separate state per sensor.
+
+</ChipNote>
+
+## Nonblocking sensor task
+
+A conversion takes five ticks. Instead of waiting inside the task, remember whether the conversion has started.
+
+```c
+uint32_t sensor_step(void) {
+    static bool waiting;
+    if (!waiting) {
+        start_conversion();
+        waiting = true;
+        return 5;
+    }
+    if (!conversion_ready()) return 1;
+    save_sample();
+    waiting = false;
+    return 95;
+}
+```
+
+The hardware functions are device-specific. A start at tick 0 followed by a successful read at tick 5 schedules the next start at 100. A delayed read at tick 8 moves it to 103. For a fixed sampling phase, calculate the next delay from the original start and include a timeout if hardware never finishes.
+
+<ChipNote kind="debug">
+
+Record each callback’s maximum duration and actual start interval. A delayed sensor can be caused by another callback, even when its delay arithmetic is correct.
+
+</ChipNote>
+
+## Common interview questions
+
+**How do you add priorities without starving equal tasks?**
+
+Choose the highest ready priority first and rotate the cursor within that priority group. Lower groups still need a separate fairness policy if starvation matters.
+
+**When can the scheduler sleep?**
+
+After checking all tasks and arranging a wakeup for the next deadline or external event. Avoid losing an event between the check and sleep.
+
+**What if B busy-waits for 100 ms?**
+
+A cannot run during that wait. Split B into start and completion states and return while hardware works. Preemption would require saving and restoring execution contexts.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. What does a zero delay mean here?
+2. A task last ran at tick 9 and requests 4 ticks. When is it eligible?
+3. Why use unsigned elapsed time?
+4. What if every callback is null?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. The task is eligible at the next scheduling decision.
+2. Tick 13 or later.
+3. A modular difference remains useful across a wrap within the documented range.
+4. The scan finds no runnable work and returns false.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Eligible task | Elapsed ticks at least requested delay |
+| Fair rotation | Continue after the last selected task |
+| Task state | Keep it across callbacks |
+| Idle path | Arrange a wakeup before sleeping |
+
+## References
+
+- [FreeRTOS task states](https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/01-Tasks-and-co-routines/02-Task-states)
+
+**Related** · [FreeRTOS tasks & scheduling](/concurrency/tasks/) · [Topic map](/#mind-map)

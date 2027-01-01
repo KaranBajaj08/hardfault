@@ -1,0 +1,153 @@
+---
+title: "Interrupt service routines"
+description: "A timer ISR can acknowledge the interrupt, record the event, and leave longer work to the main loop or a task."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+An **interrupt service routine** (ISR) is a function the processor enters in response to an interrupt. Startup code associates the interrupt source with a handler through the vector table. The application normally supplies the handler using the name expected by the startup file.
+
+<ChipNote kind="fact">
+
+A shared interrupt vector can have more than one active source when the handler starts. Always check the documented status and enable rules for each source.
+
+</ChipNote>
+
+## Initialization
+
+Before enabling an interrupt, configure the peripheral, initialize any buffers or receiving tasks, and clear stale pending conditions according to the device manual. Set the interrupt priority and enable the relevant request paths at the device and controller.
+
+## Handler responsibilities
+
+| Step | Purpose |
+| --- | --- |
+| Identify | Read the active flags, especially when several sources share a vector |
+| Service | Capture time-sensitive data before it is lost |
+| Acknowledge | Remove the request using the device’s documented sequence |
+| Notify | Tell a task or main loop that work is available |
+
+Some peripherals combine steps. Reading a receive register may both retrieve a byte and clear a flag. The device manual determines the order. Long operations such as packet decoding can run later in task context.
+
+<ChipNote kind="try">
+
+A timer and a capture event share a vector. Both flags are set. What happens if the handler uses an if followed by else if?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+Only one branch runs. The remaining source may immediately request another entry or miss timely service.
+
+</details>
+
+## FreeRTOS timer handler
+
+Assume a dedicated timer interrupt with a write-one-to-clear compare flag. The worker needs a count of pending events. Create the worker and save its handle before enabling the interrupt. Use an interrupt priority permitted to call FreeRTOS APIs.
+
+```c
+// FreeRTOS port with portYIELD_FROM_ISR(woken)
+void TIMER_IRQHandler(void) {
+    if ((TIMER_STATUS & COMPARE_FLAG) == 0u) return;
+    TIMER_STATUS = COMPARE_FLAG;
+    BaseType_t woken = pdFALSE;
+    vTaskNotifyGiveFromISR(worker_handle, &woken);
+    portYIELD_FROM_ISR(woken);
+}
+
+void worker(void *arg) {
+    (void)arg;
+    for (;;) {
+        uint32_t n = ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        process_ticks(n);
+    }
+}
+```
+
+The handler acknowledges the device and increments the task’s notification count. The worker takes the accumulated count and clears it. Three notifications before the worker runs can yield a count of three. Reserve this notification slot for that purpose.
+
+Measure the longest handler path. Keep blocking calls and formatted logging outside it. If every event needs a timestamp, queue capture records instead.
+
+<ChipNote kind="warning">
+
+Ordinary blocking queue or mutex calls can wait for code that cannot execute until the handler returns. Use the port’s interrupt-safe APIs at permitted priorities.
+
+</ChipNote>
+
+## Shared interrupt sources
+
+For a hypothetical device with independent write-one-to-clear flags, collect a snapshot and handle every recognized bit. The example assumes reading the capture value before acknowledging is required.
+
+```c
+void TIMER_IRQHandler(void) {
+    uint32_t pending = STATUS & ENABLED;
+    if (pending & CAPTURE) {
+        uint32_t stamp = CAPTURE_VALUE;
+        STATUS = CAPTURE;
+        queue_stamp_from_isr(stamp);
+    }
+    if (pending & UPDATE) {
+        STATUS = UPDATE;
+        notify_tick_from_isr();
+    }
+}
+```
+
+The two helper functions must be bounded and interrupt-safe. In a real driver, account for queue overflow and any required scheduling request. A new event can arrive after the snapshot. Verify whether the peripheral retriggers, counts events or combines them into an existing flag.
+
+<ChipNote kind="debug">
+
+Toggle a spare pin at entry and exit and measure the longest pulse under simultaneous sources. Also count dropped handoffs because a fast handler can still overload a slow consumer.
+
+</ChipNote>
+
+## Common interview questions
+
+**Why acknowledge a device before lengthy processing?**
+
+It limits how long a pending condition can suppress or combine subsequent events. Preserve any data the acknowledgment might destroy first.
+
+**When is a flag sufficient instead of a queue?**
+
+When the worker needs only to recheck current state and repeated events can be combined safely.
+
+**Can the notification count recover every missed timer period?**
+
+A single hardware flag can combine several periods while interrupts are masked. Use a free-running counter or hardware capture if elapsed periods matter.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. Why check the enabled mask?
+2. Can an interrupt wake a higher-priority task?
+3. Why avoid formatted logging inside the handler?
+4. Which component processes the queued timestamp?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. Status can include events that are deliberately disabled for interrupt delivery.
+2. Yes. A permitted ISR-safe API can unblock it and the port can switch at interrupt exit.
+3. It may take locks, block or consume unpredictable stack and execution time.
+4. A task or main-loop consumer that owns the receiving end of the queue.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Entry | Identify active sources |
+| Service | Preserve time-sensitive data |
+| Acknowledge | Follow the device-specific sequence |
+| Handoff | Signal a task or queue a record |
+
+## References
+
+- [STM32 Cortex-M4 programming manual](https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf)
+- [FreeRTOS kernel reference manual](https://www.freertos.org/media/2018/FreeRTOS_Reference_Manual_V10.0.0.pdf)
+
+**Related** · [Vector table, exceptions & NVIC](/cortex-m/cortex-exceptions/) · [Interrupts](/hardware/irq/) · [Topic map](/#mind-map)

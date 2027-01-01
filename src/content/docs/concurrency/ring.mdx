@@ -1,0 +1,144 @@
+---
+title: "Ring buffers"
+description: "A ring buffer keeps read and write positions in a fixed array and wraps each position at the end."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **ring buffer** is a fixed array used as a queue. Once an index reaches the end of the array, it returns to zero. A producer can reuse space released by the consumer without shifting the remaining elements.
+
+<ChipNote kind="fact">
+
+An array of eight elements with one slot reserved holds seven unread items. The indices still range from 0 through 7.
+
+</ChipNote>
+
+## Read and write positions
+
+In this implementation **head** marks the next slot to write and **tail** marks the next slot to read. Other implementations sometimes swap the names, so define them before writing the code.
+
+| Operation | Head | Tail | Readable sequence |
+| --- | ---: | ---: | --- |
+| Empty | 0 | 0 | — |
+| Write A and B | 2 | 0 | A, B |
+| Read A | 2 | 1 | B |
+| Write C and D | 0 | 1 | B, C, D |
+
+For four slots, advancing from index 3 gives `(3 + 1) % 4 = 0`. Reading A only advances tail. Its old bytes can remain in memory until the producer reuses that slot.
+
+## Buffer capacity
+
+If both indices return to the same position after filling every slot, that state looks identical to empty. Common solutions include tracking the count or reserving one unused slot.
+
+<ChipNote kind="try">
+
+An eight-slot ring has head 2 and tail 6. Which slots contain unread items?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+Slots 6, 7, 0 and 1. Start at tail and stop just before head.
+
+</details>
+
+## Circular indexing in C
+
+Use four slots, with `head` pointing to the next write and `tail` to the next read. Reserve one slot. Equal indices mean empty. If advancing head would land on tail, the ring is full.
+
+```c
+#include <stdbool.h>
+struct Ring { unsigned head, tail; unsigned char data[4]; };
+
+bool push(struct Ring *r, unsigned char b) {
+    unsigned next = (r->head + 1u) % 4u;
+    if (next == r->tail) return false;
+    r->data[r->head] = b;
+    r->head = next;
+    return true;
+}
+
+bool pop(struct Ring *r, unsigned char *b) {
+    if (r->tail == r->head) return false;
+    *b = r->data[r->tail];
+    r->tail = (r->tail + 1u) % 4u;
+    return true;
+}
+```
+
+Start with a zero-initialized ring. Push A, B, C. The next push fails. Pop A and push D into slot 3. Head wraps to 0 and tail is 1. Reads return B, C, D. Use this version in one execution context or under a lock.
+
+<ChipNote kind="warning">
+
+Replacing modulo by a mask requires a power-of-two size. For six slots, `2 & 5` gives zero even though 2 modulo 6 is 2.
+
+</ChipNote>
+
+## Occupancy and free space
+
+For a ring with N slots, one reserved slot and indices below N, the unread count is the forward distance from tail to head.
+
+```c
+size_t used = head >= tail ? head - tail
+                           : n - tail + head;
+size_t free_slots = n - 1 - used;
+```
+
+With N equal to 8, head 2 and tail 6, there are two items at the end of the array and two more at the beginning. Three writable slots remain. A bulk reader can copy the first two items, wrap to zero and copy the next two. The unread range is logically contiguous even when its storage spans two regions.
+
+<ChipNote kind="debug">
+
+Test a tiny ring with numbered bytes. Fill it, force a failed write, remove two items and write two more. Verify both the return values and complete read order.
+
+</ChipNote>
+
+## Common interview questions
+
+**What does a drop-oldest policy change?**
+
+The producer may need to move tail. That violates a design where only the consumer can write tail, so add coordination.
+
+**How can you use every slot?**
+
+Store a count or use appropriately designed sequence counters. An extra shared count needs protection with concurrent users.
+
+**How much storage covers a 50 ms pause at 1 Mbaud, 8N1?**
+
+Ten bits per byte gives 100,000 bytes per second. Allow 5,000 arriving bytes plus the spare slot, preexisting backlog and margin. An 8,192-slot ring works for an initially empty buffer.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. What does head equal to tail mean here?
+2. Which head makes an eight-slot ring full when tail is 3?
+3. How many bytes fit in a 256-slot ring under this rule?
+4. When does index masking work?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. Empty, because fullness reserves one position.
+2. 2. Its next position would be 3.
+3. 255 readable bytes.
+4. For a power-of-two size N, use the mask N minus one on an unsigned index.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Empty | head == tail |
+| Full | next(head) == tail |
+| Usable slots | N − 1 |
+| Advance | Increment modulo N |
+
+## References
+
+- [Linux kernel circular buffers](https://docs.kernel.org/core-api/circular-buffers.html)
+
+**Related** · [Lock-free SPSC ring buffer](/concurrency/spsc/) · [Topic map](/#mind-map)

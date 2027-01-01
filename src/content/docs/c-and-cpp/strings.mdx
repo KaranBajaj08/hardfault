@@ -1,0 +1,148 @@
+---
+title: "Strings in C"
+description: "A C string is a sequence of characters terminated by a zero byte."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **string** in C is a sequence of characters ending with a zero byte, written as `'\0'`. A character array provides the storage. It holds a valid string only if it contains a terminator within its bounds.
+
+```c
+char name[5] = "OK";
+```
+
+| Index | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Value | `'O'` | `'K'` | `'\0'` | `'\0'` | `'\0'` |
+
+The compiler includes a terminator after K. The remaining elements are zero-initialized. The character `'0'` is different. Its ASCII value is 48.
+
+<ChipNote kind="fact">
+
+`"A"` contains two bytes in C. The character constant `'A'` is an integer value. Only the literal in double quotes comes with a terminator.
+
+</ChipNote>
+
+## Length and capacity
+
+- `sizeof name` is 5 bytes, the capacity of this array.
+- `strlen(name)` is 2. It counts characters up to the first zero byte.
+- The longest string that fits here has four single-byte characters.
+
+Changing `name[1]` to `'\0'` shortens the string to one character without changing the array size. A writable array like `name` owns its bytes. A pointer such as `const char *p = "OK"` points to a string literal, which must never be modified.
+
+<ChipNote kind="try">
+
+For `char s[] = "A\0BC"`, predict `sizeof s` and `strlen(s)`.
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+The five bytes are A, zero, B, C and the final zero. The array size is 5. The first zero ends the string at length 1.
+
+</details>
+
+## Text from a UART
+
+A receive function writes `O`, `K` and a newline into a buffer. It reports a length of three. Calling `strlen` now makes it search beyond the newline for a zero byte. If it runs off the object, the behavior is undefined.
+
+Reserve a byte for the terminator when converting a counted message into text.
+
+```c
+#include <stdbool.h>
+#include <stddef.h>
+#include <string.h>
+
+bool as_text(char *dst, size_t capacity,
+             const char *src, size_t n) {
+    if (n >= capacity) return false;
+    memmove(dst, src, n);
+    dst[n] = '\0';
+    return true;
+}
+```
+
+Assume valid buffers and at least `n` readable source bytes. With four bytes of storage, the result is `4F 4B 0A 00` in hex. The newline still belongs to the string. With three bytes the function fails before modifying the destination.
+
+For binary protocols keep the length alongside the data. A zero in the payload would make a string function stop early.
+
+<ChipNote kind="warning">
+
+`strncpy(dst, src, n)` can leave the destination unterminated when the first n source bytes contain no zero. It also pads short inputs, which can be costly for large buffers.
+
+</ChipNote>
+
+## Bounded string scans
+
+A device may return a field with a fixed capacity. Before calling a string function, establish that a terminator exists inside that field.
+
+```c
+#include <stddef.h>
+
+size_t field_length(const char *s, size_t capacity) {
+    size_t n = 0;
+    while (n < capacity && s[n] != '\0')
+        ++n;
+    return n;
+}
+```
+
+For a four-byte field containing `{'O','K','!','!'}`, the loop reads indices 0 through 3. At 4 the left operand fails, so short-circuit evaluation prevents another read. A result equal to capacity tells the caller that no terminator was found. Decide whether to reject the field or copy it into larger storage.
+
+<ChipNote kind="debug">
+
+If a command matches only some of the time, inspect the received bytes in hex. A terminal can hide a trailing carriage return or a zero between two characters.
+
+</ChipNote>
+
+## Common interview questions
+
+**How do you compare a counted command with OK?**
+
+First require length 2, then compare exactly two bytes with `memcmp`. A prefix alone would accept OKAY.
+
+**Can a string literal be edited through a pointer?**
+
+Modifying a literal is undefined behavior. Initialize a writable array with the literal to obtain a modifiable copy.
+
+**What does `sizeof` return for `char s[] = "OK"`?**
+
+Three bytes, including the terminator. `strlen(s)` returns two. Inside a function declared with a `char s[]` parameter, `sizeof s` measures a pointer.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. How many bytes hold HELLO as a C string?
+2. What does `strlen("0")` return?
+3. How many bytes should you copy to include the terminator of a valid string?
+4. Why test the capacity before reading the byte in the loop?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. Six. Five letters need one additional byte for zero.
+2. One. The digit has a nonzero character code.
+3. Copy `strlen(s) + 1` after verifying destination capacity and overlap rules.
+4. At the boundary, short-circuit evaluation skips the otherwise invalid read.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Capacity | sizeof on an actual array |
+| Length | Bytes before the first zero |
+| Required space | Length plus one |
+| Binary input | Carry an explicit count |
+
+## References
+
+- [C11 committee draft N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+
+**Related** · [atoi in C](/labs/write-atoi/) · [Topic map](/#mind-map)

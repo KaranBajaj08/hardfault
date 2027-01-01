@@ -1,0 +1,148 @@
+---
+title: "2D arrays and matrices"
+description: "In a C two-dimensional array, each row is stored contiguously, followed by the next row."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **two-dimensional array** in C is an array of rows. Each row is itself an array with a fixed number of elements. The first index selects the row and the second selects the column. Both start at zero.
+
+```c
+int a[2][3] = {
+    {10, 11, 12},
+    {20, 21, 22}
+};
+```
+
+The expression `a[1][2]` selects 22. The expression `a[1]` selects the entire second row.
+
+<ChipNote kind="fact">
+
+In `int a[2][3]`, the type of `a[0]` is an array of three integers. It retains that full size inside `sizeof`.
+
+</ChipNote>
+
+## Row-major layout
+
+C stores all three elements of row 0 before row 1. If an `int` occupies four bytes, each row occupies 12 bytes. Element `a[1][2]` starts 12 + 8 = 20 bytes from the beginning.
+
+| Expression | Meaning | Advancement on adding 1 |
+| --- | --- | --- |
+| `a` in pointer arithmetic | Pointer to a row | 12 bytes |
+| `a[0]` in pointer arithmetic | Pointer to an integer | 4 bytes |
+
+A function parameter such as `int a[][3]` supplies the row width the compiler needs for indexing. Image buffers often provide the row width in bytes separately.
+
+<ChipNote kind="try">
+
+A 3 × 5 array starts at 0x1000. Each element occupies two bytes. Where does element [2][1] begin?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+Its element offset is 2 × 5 + 1 = 11. Add 22 bytes to get 0x1016.
+
+</details>
+
+## Image stride and cropping
+
+A monochrome camera delivers four visible bytes per row. The camera’s direct memory access (DMA) engine writes each row starting eight bytes after the previous one. That distance is the **stride**. Pixel `(x, y)` lives at byte offset `y * stride + x` in the flat buffer.
+
+| Row | Visible offsets | Padding |
+| --- | --- | --- |
+| 0 | 0–3 | 4–7 |
+| 1 | 8–11 | 12–15 |
+| 2 | 16–19 | 20–23 |
+
+For a 2 × 2 crop starting at (1, 1), copy offsets 9 and 10, then 17 and 18. Here `frame` points into one contiguous allocation containing all three rows.
+
+```c
+unsigned char crop[2][2];
+for (size_t y = 0; y < 2; ++y)
+    memcpy(crop[y], frame + (y + 1) * 8 + 1, 2);
+```
+
+For variable dimensions, validate the origin first, then check `width <= visible_width - x` and the corresponding height bound. Verify that the last row fits the allocation before forming any pointers.
+
+<ChipNote kind="warning">
+
+Iterating across the entire width swaps each pair twice and restores the original image. Stop halfway.
+
+</ChipNote>
+
+## Horizontal image flip
+
+A horizontal flip reverses the visible pixels within each row. For a five-pixel row, exchange positions 0 and 4, then 1 and 3. The middle pixel stays in place.
+
+```c
+#include <stddef.h>
+
+void flip_row(unsigned char *row, size_t width) {
+    for (size_t x = 0; x < width / 2; ++x) {
+        size_t other = width - 1 - x;
+        unsigned char tmp = row[x];
+        row[x] = row[other];
+        row[other] = tmp;
+    }
+}
+```
+
+Call this once per row with the address of the first pixel. For a flat allocation that address is `base + y * stride`. The code assumes one byte per pixel. For RGB data swap entire pixels so the order of the color channels survives.
+
+<ChipNote kind="debug">
+
+If each successive row starts farther to the left, print the expected and actual first-byte offsets. A constant change in the error per row usually points to stride.
+
+</ChipNote>
+
+## Common interview questions
+
+**How does a transpose differ from a flip?**
+
+A transpose maps row r, column c to row c, column r. A 2 × 3 input requires a 3 × 2 output.
+
+**How do you find the size of a row in a real array?**
+
+Use `sizeof a[0]`. It includes all columns and works while the row type is still known.
+
+**Can a function taking `unsigned char **` accept `crop` directly?**
+
+No. The first element of crop is an array of two bytes. The converted pointer has type unsigned char (*)[2]. A double pointer expects a pointer object at each row entry.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. How many swaps flip a six-pixel row?
+2. What is the offset of pixel (3, 2) with stride 12 and two bytes per pixel?
+3. A row has five visible bytes and stride eight. How much padding is there?
+4. How many meaningful bytes does a 4 × 3 RGB888 image contain?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. Three pairs. No center pixel remains.
+2. 2 × 12 + 3 × 2 = 30 bytes.
+3. Three bytes per row. Leave these untouched when flipping.
+4. 36 bytes, from 12 pixels of three bytes each, excluding padding.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Element offset | row × columns + column |
+| Byte offset | row × stride + column × pixel size |
+| Row count | sizeof array divided by sizeof first row |
+| Horizontal flip | Swap column x with width − 1 − x |
+
+## References
+
+- [C11 committee draft N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+
+**Related** · [Pointer arithmetic](/c-and-cpp/pointer-arithmetic/) · [Topic map](/#mind-map)

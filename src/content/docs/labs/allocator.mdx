@@ -1,0 +1,163 @@
+---
+title: "Memory pool allocation"
+description: "A fixed-pool allocator hands out blocks from a reserved region and tracks which blocks are free."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **memory allocator** manages a region of memory. A caller requests a number of bytes, uses the returned storage and releases it when finished. A **pool** reserves that region ahead of time so the allocator has a known upper limit on memory use.
+
+<ChipNote kind="fact">
+
+An eight-byte-aligned starting address stays aligned when you add any multiple of eight. Rounding only the request size cannot repair a misaligned pool base.
+
+</ChipNote>
+
+## Blocks and alignment
+
+Divide the pool into equal-sized chunks. In this design a request can use several adjacent chunks. If the pool starts on an eight-byte boundary and each chunk is eight bytes wide, every allocation starts on an eight-byte boundary.
+
+| Request | Chunks | Reserved | Unused |
+| ---: | ---: | ---: | ---: |
+| 1 byte | 1 | 8 bytes | 7 bytes |
+| 8 bytes | 1 | 8 bytes | 0 bytes |
+| 9 bytes | 2 | 16 bytes | 7 bytes |
+| 24 bytes | 3 | 24 bytes | 0 bytes |
+
+Unused space inside an allocation is **internal fragmentation**. Free space scattered across separate gaps is **external fragmentation** when a contiguous request cannot fit.
+
+## Allocation metadata
+
+The allocator needs a record of which chunks are occupied and where each allocation begins. A first-fit search takes the first consecutive run large enough. On release, the recorded length tells the allocator exactly which chunks to mark free.
+
+<ChipNote kind="try">
+
+Start with eight empty chunks. Reserve 17 bytes, then 8, then 16. Which indices are free?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+The runs occupy 0–2, 3 and 4–5. Indices 6 and 7 remain available.
+
+</details>
+
+## Allocation and release in C
+
+Use 512 chunks of eight bytes. Store the run length at its first chunk, a continuation marker at every other occupied chunk and zero for free space. This costs an additional 1,024 bytes of metadata on an eight-bit-byte target.
+
+```c
+#include <stddef.h>
+#include <stdint.h>
+#include <stdbool.h>
+enum { N = 512, STEP = 8 };
+_Alignas(8) static unsigned char pool[N * STEP];
+static uint16_t run[N];
+
+void *reserve(size_t bytes) {
+    if (!bytes || bytes > sizeof pool) return NULL;
+    size_t need = (bytes + STEP - 1) / STEP;
+    size_t free_count = 0;
+    for (size_t i = 0; i < N; ++i) {
+        free_count = run[i] ? 0 : free_count + 1;
+        if (free_count != need) continue;
+        size_t start = i + 1 - need;
+        run[start] = (uint16_t)need;
+        for (size_t j = start + 1; j <= i; ++j)
+            run[j] = UINT16_MAX;
+        return pool + start * STEP;
+    }
+    return NULL;
+}
+
+bool release(void *ptr) {
+    for (size_t i = 0; i < N; ++i) {
+        if (ptr != pool + i * STEP) continue;
+        size_t n = run[i];
+        if (!n || n == UINT16_MAX) return false;
+        for (size_t j = 0; j < n; ++j) run[i+j] = 0;
+        return true;
+    }
+    return false;
+}
+```
+
+Reserve 9 bytes, then 8. The first allocation spans chunks 0 and 1. The second starts at offset 16. Freeing offset 8 fails because it points inside the first run. Releasing offset 0 twice fails on the second call.
+
+The equality scan avoids subtracting unrelated pointers. For a known valid pointer into the same pool, the chunk index is `((unsigned char *)ptr - pool) / STEP`. Both operations here have linear worst-case cost. This single-owner byte pool provides eight-byte alignment and does not implement all the semantics of malloc.
+
+<ChipNote kind="warning">
+
+An address can become valid again after reuse. Rejecting a second free on an empty slot cannot detect an old pointer that now designates a new allocation.
+
+</ChipNote>
+
+## Allocation trace
+
+Follow the metadata for a six-chunk pool. Here C marks the continuation of an allocation.
+
+| Operation | 0 | 1 | 2 | 3 | 4 | 5 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Reserve 9 | 2 | C | 0 | 0 | 0 | 0 |
+| Reserve 17 | 2 | C | 3 | C | C | 0 |
+| Release first | 0 | 0 | 3 | C | C | 0 |
+| Reserve 8 | 1 | 0 | 3 | C | C | 0 |
+
+A new 16-byte allocation now fails. The free chunks at 1 and 5 cannot form a run. Releasing the allocation starting at index 2 makes five contiguous chunks available. No separate coalescing pass is necessary because the search treats adjacent free entries as one run.
+
+<ChipNote kind="debug">
+
+Fill freed bytes with a recognizable pattern in a debug build. Verify run lengths and continuation markers after each operation and keep metadata separate from the fill.
+
+</ChipNote>
+
+## Common interview questions
+
+**How can fixed-size allocations become constant time?**
+
+Link all free blocks into a free list. Allocation removes its head and release inserts at the head. Validate ownership separately.
+
+**How can the size rounding overflow?**
+
+Adding seven to a huge unsigned request can wrap. Reject sizes outside the pool first, or divide and account for a nonzero remainder.
+
+**Can a 16-byte request fail with 2 KiB free?**
+
+Yes. Fill all chunks and release alternate ones. There are 256 free chunks but no adjacent pair. A fixed-size free list avoids searching for runs if every request fits one block.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. How many chunks hold 33 bytes?
+2. What index begins at byte offset 88?
+3. Why reject a continuation marker on release?
+4. How much storage do 512 two-byte metadata entries consume?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. Five chunks, providing 40 bytes.
+2. 11. Divide the byte offset by eight.
+3. It identifies an interior chunk in an existing allocation.
+4. 1,024 bytes in addition to the pool.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Chunks required | Round bytes up to the chunk size, then divide |
+| Chunk index | Valid byte offset divided by chunk size |
+| Internal fragmentation | Unused space inside a block |
+| External fragmentation | Free space split across gaps |
+
+## References
+
+- [C11 committee draft N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+
+**Related** · [Pointer arithmetic](/c-and-cpp/pointer-arithmetic/) · [Interactive Memory Map](/c-and-cpp/compiler-playground/#memory) · [Structs](/c-and-cpp/structs/) · [Topic map](/#mind-map)

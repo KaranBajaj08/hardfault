@@ -1,0 +1,126 @@
+---
+title: "UART"
+description: "UART sends asynchronous serial data with an agreed baud rate and frame format."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **UART** (universal asynchronous receiver/transmitter) converts parallel bytes into a serial stream of bits and assembles received bits back into bytes. Each endpoint uses its own clock. The two devices agree on a bit rate and frame format in advance.
+
+<ChipNote kind="fact">
+
+In 8N1 only eight of every ten transmitted bits carry data. The start and stop bits consume the other two.
+
+</ChipNote>
+
+## Connections
+
+Connect the transmitter (TX) of one device to the receiver (RX) of the other, and vice versa for two-way communication. Use a common ground for a typical single-ended logic-level connection. Check that the electrical interfaces are compatible. A logic-level MCU UART needs an appropriate transceiver to connect to an RS-232 interface.
+
+## Frame format
+
+| Field | Purpose |
+| --- | --- |
+| Start bit | Marks the beginning of a character and establishes sampling timing |
+| Data bits | Carry the character, commonly eight bits |
+| Optional parity | Detects an odd number of bit errors across data and parity |
+| Stop bits | Return the line to its idle level for the required interval |
+
+The **baud rate** counts symbols per second. On an ordinary binary UART, one symbol represents one bit. Dividing the baud rate by the total number of bits in each frame gives the maximum character rate.
+
+<ChipNote kind="try">
+
+At 9600 baud with 8N1, how long does a 48-byte packet occupy the wire?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+480 bits divided by 9600 gives 50 ms before any gaps.
+
+</details>
+
+## 8N1 timing
+
+A typical logic-level UART idles high. A falling start edge tells the receiver when to begin sampling using its own clock. With 8N1, a frame contains one start bit, eight data bits, no parity and one stop bit.
+
+For `0x53` the usual least-significant-bit-first sequence is `1 1 0 0 1 0 1 0`. Add a low start bit and a high stop bit. At 115200 baud each bit lasts about 8.68 µs and a byte takes 86.8 µs.
+
+The maximum continuous payload rate is 11,520 bytes per second before packet overhead. A 100-byte message takes about 8.68 ms. A receiver that cannot drain fast enough needs buffering, flow control or a lower sustained rate.
+
+For garbled output, verify compatible voltage levels, common ground, crossed TX/RX, baud and frame format. A repeated `0x55` gives alternating data bits for measuring timing.
+
+<ChipNote kind="warning">
+
+Parity can miss an even number of bit flips. It also cannot reconstruct a byte that was dropped when a FIFO overflowed.
+
+</ChipNote>
+
+## Parity and sampling
+
+Take the byte 0x07. It contains three set bits. With even parity the transmitter sends an additional one, bringing the total to four. With odd parity it sends zero. In both cases the frame uses one more bit than 8N1.
+
+| Format | Bits per character | Payload at 115200 baud |
+| --- | ---: | ---: |
+| 8N1 | 10 | 11,520 bytes/s |
+| 8E1 | 11 | About 10,473 bytes/s |
+| 8N2 | 11 | About 10,473 bytes/s |
+
+The receiver estimates bit centers from the start edge. A clock mismatch accumulates sampling error across the character. A new start edge resynchronizes the receiver. Actual tolerance depends on the receiver’s sampling scheme and the frame length.
+
+<ChipNote kind="debug">
+
+Transmit 0x55 repeatedly. Measure a bit interval between adjacent transitions. A measured 104 µs corresponds to roughly 9600 baud. Confirm the line polarity before adjusting the divisor.
+
+</ChipNote>
+
+## Common interview questions
+
+**Why can a UART driver return only part of a message?**
+
+A driver may deliver available bytes on a timeout or FIFO threshold. A higher layer recognizes complete messages using a framing rule.
+
+**What does hardware flow control change?**
+
+A receiver can request a pause before it runs out of storage. Leave room for data already in flight.
+
+**How does a framing error differ from an overrun?**
+
+A framing error indicates an invalid stop-bit sample. An overrun means new data arrived while receive storage was full. Check timing for the first and service latency for the second.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. What does the N in 8N1 mean?
+2. How many set bits are in 0x55?
+3. How many characters arrive per millisecond at 1 Mbaud, 8N1?
+4. What does an idle-high line do at the start bit?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. No parity bit.
+2. Four. An even parity bit would be zero.
+3. 100. Each character occupies 10 µs.
+4. It falls low, providing the receiver with a timing reference.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| 8N1 | Ten bits per character |
+| Bit interval | 1 divided by baud rate for binary signaling |
+| Character rate | Baud divided by frame bits |
+| Overrun | Receive storage exhausted |
+
+## References
+
+- [Analog Devices UART guide](https://www.analog.com/en/resources/analog-dialogue/articles/uart-a-hardware-communication-protocol.html)
+
+**Related** · [UART packet parser](/labs/uart/) · [Topic map](/#mind-map)

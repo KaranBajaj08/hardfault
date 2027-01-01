@@ -1,0 +1,138 @@
+---
+title: "Cortex-M programmer’s model"
+description: "Cortex-M4 general-purpose registers, the stack pointer, link register, program counter, and status flags."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **register** is a small storage location inside the processor. The **programmer’s model** describes the registers and execution state that software can access. On Cortex-M4, the core registers are 32 bits wide.
+
+<ChipNote kind="fact">
+
+R13, R14 and R15 are the numbered names of SP, LR and PC. The R13 name refers to whichever stack pointer is active.
+
+</ChipNote>
+
+## Registers and memory
+
+For a value stored in RAM, a typical update takes three steps. A load copies the value into a register, an arithmetic instruction changes the register and a store writes the result back to memory.
+
+```asm
+ldr  r1, [r0]
+adds r1, r1, #1
+str  r1, [r0]
+```
+
+If R0 contains the address of a counter and the counter holds 7, the load puts 7 in R1. The addition makes R1 equal to 8. RAM still holds 7 until the store executes. R0 keeps the address throughout.
+
+## Execution modes
+
+Ordinary application code runs in **Thread mode**. Exception handlers run in **Handler mode**. The processor has two stack pointers, the main stack pointer (MSP) and the process stack pointer (PSP). The active one appears as R13.
+
+<ChipNote kind="try">
+
+A thread uses PSP when an interrupt arrives. Which stack receives its basic frame and which stack does the handler use?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+The thread frame goes to PSP. Handler mode then uses MSP for its own stack.
+
+</details>
+
+## Cortex-M4 registers
+
+The Cortex-M4 runs instructions using a small register set. A function may keep a loop counter in a register while an image stays in SRAM. The compiler can spill live values into the stack frame when it needs more registers.
+
+| Register | Common use |
+| --- | --- |
+| R0–R3 | Arguments, temporary values and results |
+| R4–R11 | Longer-lived values, subject to ABI rules including R9 |
+| R12 | Scratch |
+| R13 (SP) | Active stack pointer |
+| R14 (LR) | Return link or exception-return token |
+| R15 (PC) | Instruction flow |
+| xPSR | Flags, exception number and execution state |
+
+Thread mode can use MSP or PSP. Handler mode uses MSP. If a thread using PSP is interrupted, its basic exception frame goes onto PSP before the handler runs on MSP.
+
+Hardware stacks R0–R3, R12, LR, PC and xPSR in a basic exception frame. Handler code preserves other registers it must restore under the ABI. Variables already in RAM stay where they are. An RTOS switching tasks saves additional context.
+
+<ChipNote kind="warning">
+
+The live LR in a handler can contain EXC_RETURN. The interrupted function’s LR is in the saved context. They answer different questions.
+
+</ChipNote>
+
+## Basic exception frame
+
+For a Cortex-M4 basic frame without floating-point state, use the stack pointer that received the frame at exception entry. The lowest-addressed stacked word is R0.
+
+| Byte offset | Contents |
+| --- | --- |
+| 0, 4, 8, 12 | R0, R1, R2, R3 |
+| 16 | R12 |
+| 20 | Interrupted LR |
+| 24 | Saved PC |
+| 28 | xPSR |
+
+If the frame begins at 0x20001000, the saved PC word is at 0x20001018. The value stored there is a code address. The address of that stack slot itself belongs to RAM. Account for extended frames and any handler prologue before using these offsets.
+
+<ChipNote kind="debug">
+
+At handler entry, inspect EXC_RETURN and both stack pointers before stepping through C code. Confirm the chosen frame lies inside the expected stack and check fault status for stacking errors.
+
+</ChipNote>
+
+## Common interview questions
+
+**Why are R4 through R11 absent from the basic hardware frame?**
+
+The calling convention and compiled handler preserve required registers. An RTOS that switches away from a thread saves any additional state it needs.
+
+**What information does xPSR preserve?**
+
+It includes condition flags, execution state and the exception number. Those affect how execution resumes.
+
+**How many bytes are in that basic frame?**
+
+Eight 32-bit words occupy 32 bytes. Allow separately for alignment padding, optional floating-point context and software saves.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. At what byte offset is R12 in a basic frame?
+2. What is the saved PC slot at frame base 0x20000080?
+3. Which register normally holds a word-sized function result?
+4. Can two tasks both use R0?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. 16, after four words.
+2. 0x20000098. Add 24 bytes.
+3. R0 in the usual Arm procedure call convention.
+4. Yes. Context switching preserves each task’s relevant state across execution intervals.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| R0–R3 | Integer arguments and temporary values |
+| R13 | Active stack pointer |
+| R14 | Return link or exception-return token |
+| R15 | Program counter |
+
+## References
+
+- [STM32 Cortex-M4 programming manual](https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf)
+- [Arm procedure call standard for 32-bit systems](https://github.com/ARM-software/abi-aa/blob/main/aapcs32/aapcs32.rst)
+
+**Related** · [Vector table, exceptions & NVIC](/cortex-m/cortex-exceptions/) · [Topic map](/#mind-map)

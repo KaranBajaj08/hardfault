@@ -1,0 +1,138 @@
+---
+title: "Queues"
+description: "A queue passes data between tasks. A task can block while waiting for an item or for space."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **queue** holds items until another part of the program can process them. In a first-in, first-out (FIFO) queue, the oldest item leaves first. The sender is the **producer** and the receiver is the **consumer**.
+
+<ChipNote kind="fact">
+
+A queue of pointers copies the address value. It does not extend the lifetime of the pointed-to object.
+
+</ChipNote>
+
+## Send and receive
+
+Consider a queue that holds three integers. The leftmost value is the next one to be received.
+
+| Operation | Contents afterward | Result |
+| --- | --- | --- |
+| Send 10 | 10 | Success |
+| Send 20 | 10, 20 | Success |
+| Receive | 20 | Returns 10 |
+| Receive | Empty | Returns 20 |
+
+A fixed-size queue has a maximum item count and a size per item. A FreeRTOS queue created with `xQueueCreate(8, sizeof(uint32_t))` can hold eight 32-bit values. Check for a null handle if creation fails.
+
+An empty queue makes a receive wait or fail. A full queue does the same to a send. In task context the timeout determines how long to wait. An ISR must use an appropriate nonblocking interrupt-safe API.
+
+<ChipNote kind="try">
+
+A queue holds four 12-byte samples. How much space is reserved for payload alone?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+48 bytes. The queue control structure and any alignment overhead use additional space.
+
+</details>
+
+## Queue capacity
+
+A sensor produces one sample every 2 ms. A writer sometimes pauses for 15 ms. Up to eight arrivals fit inside that pause. If three items were already waiting, plan for at least eleven entries under these assumptions.
+
+```c
+// FreeRTOS task context, q created with sizeof(Sample)
+Sample s = read_sensor();
+if (xQueueSend(q, &s, 0) != pdPASS) {
+    record_drop();
+}
+```
+
+A zero timeout makes the full-queue policy explicit. FreeRTOS copies the configured number of bytes into the queue. A sample containing a pointer still refers to the original payload. Agree on who releases that storage and what happens when sending fails.
+
+A writer draining one item per millisecond gains only one slot every two milliseconds while sampling continues. Recovering eight slots takes roughly 16 ms. Repeated stalls closer together can exhaust a queue sized for one pause.
+
+<ChipNote kind="warning">
+
+A producer that reuses the same buffer after sending its address can change data that a consumer has yet to read. Transfer ownership explicitly.
+
+</ChipNote>
+
+## Buffer ownership
+
+For large payloads, pass a pool index through the queue. Each successful operation transfers responsibility for one buffer.
+
+```text
+producer:
+    take a free index
+    fill its buffer
+    if sending the index fails:
+        return the index to the free pool
+consumer:
+    receive an index
+    process its buffer
+    return the index to the free pool
+```
+
+With four buffers, one held by a producer and two waiting in the queue, at most one more can be in use. Recording each ownership transition makes it possible to check that the counts add up to four.
+
+<ChipNote kind="debug">
+
+Track queue depth, the highest observed depth and failed sends separately. A queue that is empty when inspected can still have dropped a complete burst earlier.
+
+</ChipNote>
+
+## Common interview questions
+
+**How can a queue be empty while every buffer is busy?**
+
+Receivers may already hold all the buffers. Queue depth measures waiting work only.
+
+**Can extra capacity solve sustained overload?**
+
+If arrival rate exceeds service rate indefinitely, any finite queue fills. Reduce input, increase throughput or define acceptable loss.
+
+**Can two consumers both receive every sample from this queue?**
+
+Each successful receive removes one item. Use separate deliveries for each subscriber if both need every sample.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. At 100 items/s, how many items arrive during a 70 ms pause?
+2. What should the sender do on a failed pointer enqueue?
+3. Why use a receive timeout?
+4. What happens after a successful receive in a FIFO?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. Seven for evenly spaced arrivals over a half-open interval. Add any initial backlog.
+2. Retain responsibility and retry or release the object according to policy.
+3. It bounds the wait and gives the task a chance to handle a disconnected producer.
+4. The oldest item leaves and one entry becomes available.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Queue length | Maximum stored items |
+| Item size | Bytes copied per item |
+| Backlog growth | Arrivals minus departures |
+| Full queue | Wait, reject or explicitly replace |
+
+## References
+
+- [FreeRTOS kernel reference manual](https://www.freertos.org/media/2018/FreeRTOS_Reference_Manual_V10.0.0.pdf)
+
+**Related** · [Publish/subscribe](/concurrency/pubsub/) · [Topic map](/#mind-map)

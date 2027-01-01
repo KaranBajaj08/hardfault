@@ -1,0 +1,144 @@
+---
+title: "Branches & loops"
+description: "A comparison sets flags. A conditional branch uses those flags to choose the next instruction."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **branch** changes which instruction executes next. An unconditional branch always jumps to its destination. A conditional branch chooses between the destination and the next instruction based on the processor’s condition flags. A **label** gives an address a readable name.
+
+<ChipNote kind="fact">
+
+CMP computes flags without retaining the subtraction result. Later instructions can replace those flags before a branch uses them.
+
+</ChipNote>
+
+## Comparison flags
+
+`cmp r0, #5` computes the flags for R0 minus 5 without saving the subtraction result. If R0 contains 5, the result would be zero and the Z flag becomes 1.
+
+| Flag | Meaning after a subtraction |
+| --- | --- |
+| Z | Result is zero |
+| N | Most significant result bit is set |
+| C | Unsigned subtraction required no borrow |
+| V | Signed subtraction overflowed |
+
+`beq` branches when Z is set. `bne` branches when Z is clear. The processor uses the flags left by the most recent instruction that changed them.
+
+## Loop structure
+
+A loop needs an initial state, a condition, a body and an update. A branch back to an earlier label repeats the body. A test before the first iteration allows the loop to run zero times.
+
+<ChipNote kind="try">
+
+Compare 0xFFFFFFFF with 1 in 32 bits. Is the first operand lower?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+Unsigned it is 4,294,967,295 and higher. Signed it represents −1 and is less than 1.
+
+</details>
+
+## Array summation
+
+This Thumb function receives an array of unsigned words in R0 and an element count in R1. It returns the unsigned sum in R0.
+
+```asm
+    movs r2, #0
+    cmp  r1, #0
+    beq  done
+loop:
+    ldr  r3, [r0]
+    adds r2, r2, r3
+    adds r0, r0, #4
+    subs r1, r1, #1
+    bne  loop
+done:
+    mov  r0, r2
+    bx   lr
+```
+
+For input [7, 5], the first pass leaves R2 at 7 and R1 at 1. The second leaves R2 at 12 and R1 at zero. SUBS sets the zero flag and BNE falls through. Without the initial test, a zero count would still cause a load and decrement to `0xFFFFFFFF`.
+
+CMP sets flags as if subtracting, discarding the result. After comparing two operands, BLO tests unsigned lower and BLT tests signed less than. Equality uses the same zero flag in either interpretation.
+
+<ChipNote kind="warning">
+
+A decrement-first loop can turn an initial zero into the largest unsigned value. Check for zero before the first access when empty input is valid.
+
+</ChipNote>
+
+## Signed and unsigned conditions
+
+The same comparison can support both interpretations. The branch chooses which flags matter.
+
+| Branch after CMP | Condition | Flag test |
+| --- | --- | --- |
+| BEQ | Equal | Z set |
+| BNE | Different | Z clear |
+| BLO | Unsigned lower | C clear |
+| BHS | Unsigned higher or same | C set |
+| BLT | Signed less | N differs from V |
+| BGE | Signed greater or equal | N equals V |
+
+For 0xFFFFFFFF minus 1 the result is 0xFFFFFFFE. Z is clear, N is set, C is set because no unsigned borrow was needed and V is clear. BLT branches while BLO falls through. Testing only N would also fail for signed comparisons involving overflow.
+
+<ChipNote kind="debug">
+
+Step from the branch backward to the last instruction that changed its flags. Check which register it used and whether the C operands were promoted to signed or unsigned types.
+
+</ChipNote>
+
+## Common interview questions
+
+**Why might a compiler omit CMP before BNE?**
+
+A preceding arithmetic instruction such as SUBS can already supply the required zero flag.
+
+**How can signed overflow change the comparison?**
+
+The wrapped result’s sign can be misleading. Signed comparisons use the overflow flag together with the negative flag.
+
+**Why would moving the pointer increment after SUBS break this loop?**
+
+ADDS also sets flags. BNE would test whether the updated address was nonzero instead of testing the remaining count.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. Which branch tests equality?
+2. What is the zero flag after comparing 7 with 7?
+3. Which branch tests unsigned greater than or equal?
+4. How many iterations should an empty-array sum execute?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. BEQ, which requires Z set.
+2. One, because the difference is zero.
+3. BHS, which tests C set.
+4. Zero. A guard must bypass the first load.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| BEQ and BNE | Equal and different |
+| BLO and BHS | Unsigned lower and higher or same |
+| BLT and BGE | Signed less and greater or equal |
+| CMP | Update flags without saving the difference |
+
+## References
+
+- [STM32 Cortex-M4 programming manual](https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf)
+
+**Related** · [Thumb assembly](/assembly/thumb-basics/) · [Function calls & returns in assembly](/assembly/assembly-calls/) · [Topic map](/#mind-map)

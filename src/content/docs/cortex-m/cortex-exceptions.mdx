@@ -1,0 +1,133 @@
+---
+title: "Vector table, exceptions & NVIC"
+description: "The vector table points to handlers, the NVIC manages external interrupts, and the core saves a basic context on exception entry."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+An **exception** transfers control from the current code to a handler. Cortex-M exceptions include faults, system services and requests from external peripherals. An external interrupt is one kind of exception.
+
+<ChipNote kind="fact">
+
+An external IRQ number and the exception number differ by 16. System exceptions occupy earlier positions in the vector table.
+
+</ChipNote>
+
+## Vector table
+
+The vector table is an array of words that the processor uses to locate handlers. The first word supplies the initial main stack pointer. Most other entries are handler addresses. The vector table offset register (VTOR) selects the active table on Cortex-M4.
+
+| Entry | Purpose |
+| ---: | --- |
+| 0 | Initial stack pointer |
+| 1 | Reset handler |
+| 2 | Non-maskable interrupt |
+| 3 | HardFault |
+| 15 | SysTick |
+| 16 | External interrupt 0 |
+
+## Interrupt priorities
+
+The **Nested Vectored Interrupt Controller** (NVIC) tracks enabled, pending and active external interrupts. Nesting means that a higher-urgency interrupt can interrupt an active handler. The processor retains enough state to return to the interrupted handler afterward. The peripheral’s own interrupt enable and status registers are separate from the NVIC.
+
+<ChipNote kind="try">
+
+An active exception number of 23 is reported. Which external interrupt is that?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+IRQ 7. Subtract 16 before looking it up in the chip’s interrupt list.
+
+</details>
+
+## Vector table offsets
+
+The vector table begins with the initial MSP value. Entry 1 contains the reset handler. External interrupts begin at entry 16. With a vector base of `0x08000000`, external IRQ 5 uses entry 21 at offset `21 × 4 = 0x54`.
+
+The word at `0x08000054` holds the handler address with its Thumb state bit set. Use the active VTOR on Cortex-M4, especially when a bootloader relocates the application.
+
+1. A peripheral asserts its request and the NVIC records it as pending.
+2. Priority, masks and enable state determine when it can run. Smaller numerical priority values indicate higher urgency.
+3. On ordinary entry the core stacks the interrupted context and loads the vector. LR receives an EXC_RETURN value.
+4. Returning through that value restores the context or allows another pending exception to run by tail-chaining.
+
+When debugging an unexpected default handler, inspect the active exception number, the corresponding table entry and the symbol chosen by the linker.
+
+<ChipNote kind="warning">
+
+Do not transfer the FreeRTOS task priority convention to the NVIC. Numerically smaller NVIC priority values have higher urgency.
+
+</ChipNote>
+
+## Nested interrupts
+
+Assume all implemented priority bits select preemption priority. A UART runs at priority 5. A timer has priority 2 and a GPIO interrupt has priority 6. All three are enabled and unmasked.
+
+| Event | Running | Waiting |
+| --- | --- | --- |
+| UART begins | UART | None |
+| GPIO requests service | UART | GPIO |
+| Timer requests service | Timer | GPIO, with UART suspended |
+| Timer returns | UART | GPIO |
+| UART returns | GPIO | None |
+
+The UART remains active while preempted. GPIO is pending. If the processor can enter the next handler without fully restoring and saving the thread again, it can use tail-chaining. Each additional true nesting level needs stack space.
+
+<ChipNote kind="debug">
+
+For an unexpected handler, read the active exception number, calculate the vector slot from VTOR and compare its value with the handler symbol in the running image.
+
+</ChipNote>
+
+## Common interview questions
+
+**Can two interrupts with the same preemption priority interrupt each other?**
+
+No. Subpriority can help choose among pending requests when the processor is eligible to take one.
+
+**What is a late arrival?**
+
+A higher-urgency exception can arrive during entry for a lower one. The core can redirect entry to the higher-urgency handler before the lower handler starts.
+
+**Can priority 2 preempt priority 5?**
+
+Only if the implemented priority bits and grouping give it a higher preemption priority and masking allows it. Subpriority alone cannot preempt an active handler.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. What is the entry index for IRQ 12?
+2. What is its byte offset?
+3. Which vector represents HardFault?
+4. What does pending mean during masking?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. 28. External vectors begin at 16.
+2. 112 bytes or 0x70, since each entry is four bytes.
+3. Entry 3, at offset 12.
+4. The controller has recorded a request that cannot yet be serviced under the current conditions.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| External exception number | 16 + IRQ number |
+| Vector address | VTOR + 4 × exception number |
+| Preemption | Higher urgency can interrupt lower urgency |
+| Tail-chaining | Transition between handlers without a full thread restore |
+
+## References
+
+- [STM32 Cortex-M4 programming manual](https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf)
+
+**Related** · [Cortex-M programmer’s model](/cortex-m/cortex-registers/) · [Interrupts](/hardware/irq/) · [Interrupt service routines](/cortex-m/write-isr/) · [Topic map](/#mind-map)

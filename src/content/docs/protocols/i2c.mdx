@@ -1,0 +1,132 @@
+---
+title: "I²C (I2C)"
+description: "I²C uses a shared clock and data line, pull-ups, and device addresses."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+**I²C** (Inter-Integrated Circuit) is a synchronous serial bus. A controller supplies a clock and selects a target by address. Several devices can share the same two signal lines and a common electrical reference.
+
+- **SCL** carries the clock that times each bit.
+- **SDA** carries addresses, data and acknowledgments in both directions.
+
+The lines use **open-drain** signaling. Devices pull a line low or release it. Pull-up resistors bring released lines high. Both lines are normally high when the bus is idle.
+
+<ChipNote kind="fact">
+
+The address displayed by a logic analyzer may omit the direction bit. A seven-bit address of 0x48 appears on the wire as 0x90 for a write and 0x91 for a read.
+
+</ChipNote>
+
+## Transaction format
+
+1. **START** occurs when SDA falls while SCL is high.
+2. The controller sends a seven-bit address and one direction bit. Zero selects a write and one selects a read.
+3. For each eight-bit byte, the transmitter releases SDA on the ninth clock. The receiver pulls it low for ACK or leaves it high for NACK.
+4. **STOP** occurs when SDA rises while SCL is high. A repeated START begins another phase without first releasing the bus with STOP.
+
+During ordinary data bits, SDA stays stable while SCL is high. That is how a receiver distinguishes a data bit from a START or STOP.
+
+<ChipNote kind="try">
+
+A trace begins with address byte 0xD1. Which address and direction does it encode?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+Shift right once to get 0x68. The low bit is one, so the controller is reading.
+
+</details>
+
+## Register read
+
+For a target with an eight-bit register pointer and a combined read transaction, look for this sequence on a logic analyzer.
+
+| Phase | Bus activity |
+| --- | --- |
+| Select target | START, 0x90, target ACK |
+| Set pointer | 0x10, target ACK |
+| Change direction | Repeated START, 0x91, target ACK |
+| Read one byte | Target sends data, controller NACKs, STOP |
+
+The address byte is the seven-bit address shifted left, followed by the direction bit. Check whether your driver expects `0x48` or the shifted form. The receiver pulls SDA low on the ninth clock to acknowledge. The controller deliberately leaves it high after the last received byte.
+
+Four groups of nine clocks take 90 µs at 400 kHz before extra timing or clock stretching. Check the device’s register protocol before assuming a repeated START is required.
+
+<ChipNote kind="warning">
+
+Passing an already shifted address into a driver that shifts it internally selects the wrong target. Check the API’s address convention.
+
+</ChipNote>
+
+## Two-byte register reads
+
+Suppose a temperature sensor returns the high byte followed by the low byte and supports sequential reads. The controller writes the pointer, repeats START and switches to reading.
+
+| Byte | Transmitter | Receiver response |
+| --- | --- | --- |
+| Address plus write | Controller | Target ACK |
+| Register index | Controller | Target ACK |
+| Address plus read | Controller | Target ACK |
+| High byte | Target | Controller ACK |
+| Low byte | Target | Controller NACK |
+
+Five groups of nine clock pulses take 112.5 µs at 400 kHz before additional timing. The ACK after the first byte requests another. The final NACK ends reception normally. If the target returns 0x01 and 0x90, the combined unsigned value is 400. Use the datasheet for scaling and sign.
+
+<ChipNote kind="debug">
+
+If the address gets no ACK, check supply, reset, address straps and idle levels first. An ACK on the address followed by a NACK on a data byte points to a later transaction phase.
+
+</ChipNote>
+
+## Common interview questions
+
+**Why can several devices share SDA?**
+
+Open-drain participants can pull low or release the line. A pull-up restores high only when every participant releases it.
+
+**What is clock stretching?**
+
+A target can hold SCL low to delay progress where supported. Verify that the controller tolerates it and that timeout limits are appropriate.
+
+**Why might a board work at 100 kHz but fail at 400 kHz?**
+
+Inspect analog rise times and voltage thresholds, then check target speed limits and timing. A slow rising edge consumes a larger fraction of the shorter high period.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. What address byte writes to seven-bit address 0x3C?
+2. Who supplies the ninth clock on a normal read?
+3. What is the wire time of nine pulses at 100 kHz?
+4. Why use a repeated START?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. 0x78 after shifting left and selecting write.
+2. The controller supplies the clock while the receiver controls acknowledgment.
+3. 90 µs, excluding extra timing and stretching.
+4. It changes phase or direction while retaining the bus, as required by many register protocols.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Seven-bit address on wire | Shift left once and append direction |
+| ACK | Receiver pulls SDA low on clock nine |
+| NACK | Receiver leaves SDA high on clock nine |
+| Final read byte | Controller sends NACK |
+
+## References
+
+- [NXP I²C bus specification](https://www.nxp.com/docs/en/user-guide/UM10204.pdf)
+
+**Related** · [I²C, SPI and UART comparison](/protocols/choose-protocol/) · [Topic map](/#mind-map)

@@ -1,0 +1,150 @@
+---
+title: "atoi in C"
+description: "Convert decimal text to an integer by handling whitespace, a sign, and digits. A checked version also reports overflow."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+`atoi` converts the initial decimal part of a C string to an `int`. The characters in `"42"` are stored as two character codes. The integer 42 is a single numeric value that can be used in arithmetic.
+
+<ChipNote kind="fact">
+
+The magnitude of the most negative 32-bit signed integer is one greater than the largest positive value. A signed positive accumulator cannot represent both magnitudes.
+
+</ChipNote>
+
+## Decimal digits
+
+C guarantees that the digit characters are consecutive. After checking that `c` is between `'0'` and `'9'`, subtracting `'0'` gives its numeric value. Each new digit shifts the previous value one decimal place to the left.
+
+| Input digit | Calculation | Value |
+| --- | --- | ---: |
+| `'3'` | 0 × 10 + 3 | 3 |
+| `'0'` | 3 × 10 + 0 | 30 |
+| `'7'` | 30 × 10 + 7 | 307 |
+
+## Input validation
+
+The standard function skips leading whitespace, accepts an optional sign and stops at the first non-digit. Both `"0"` and `"abc"` produce zero. If the result cannot be represented as an `int`, the behavior is undefined.
+
+A checked parser can return a separate success flag and store the numeric result through an output pointer. Checking the limit before each multiplication avoids overflowing during the check itself.
+
+<ChipNote kind="try">
+
+Predict the result for `"  +0075rpm"` using decimal prefix parsing.
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+75. Leading whitespace and sign are consumed, leading zeroes add nothing and parsing stops at r.
+
+</details>
+
+## Checked conversion in C
+
+For this exercise, parse a decimal prefix into a signed 32-bit integer. Skip leading whitespace, allow one sign and require at least one digit. Leave the output unchanged on failure. This checked interface distinguishes an invalid input from a valid zero.
+
+```c
+#include <stdint.h>
+#include <stdbool.h>
+#include <ctype.h>
+
+bool parse_i32(const char *s, int32_t *out) {
+    if (!s || !out) return false;
+    while (isspace((unsigned char)*s)) ++s;
+    bool neg = *s == '-';
+    if (neg || *s == '+') ++s;
+    if (*s < '0' || *s > '9') return false;
+    uint32_t limit = neg ? 2147483648u : 2147483647u;
+    uint32_t value = 0;
+    while (*s >= '0' && *s <= '9') {
+        unsigned digit = (unsigned)(*s++ - '0');
+        if (value > (limit - digit) / 10u) return false;
+        value = value * 10u + digit;
+    }
+    if (neg && value == 2147483648u) *out = INT32_MIN;
+    else *out = neg ? -(int32_t)value : (int32_t)value;
+    return true;
+}
+```
+
+The negative limit allows one more unit of magnitude. At `214748364` with final digit 8, the positive check fails while the negative check passes. The special case avoids negating the minimum signed value.
+
+Test `" -42ms"` (−42), `"+"` (failure), `"0"` (success), both limits and one beyond each. The input must be null-terminated.
+
+<ChipNote kind="warning">
+
+A sign by itself contains no digits. Track whether any digit was read before accepting zero.
+
+</ChipNote>
+
+## Overflow boundary
+
+Before appending a digit, the mathematical condition is `value * 10 + digit <= limit`. Computing the left side first can overflow. Rearranging it gives the check used in the code.
+
+| Current value | Next digit | Positive result |
+| ---: | ---: | --- |
+| 214748363 | 9 | 2147483639 fits |
+| 214748364 | 7 | 2147483647 fits |
+| 214748364 | 8 | Reject |
+| 214748365 | 0 | Reject |
+
+For the negative limit the third row becomes valid. The parser writes to the output only after validation, so a rejected input leaves the caller’s prior value unchanged.
+
+<ChipNote kind="debug">
+
+Test both limits, one beyond each, an empty string, whitespace only and a valid number followed by letters. Initialize the output with a sentinel to check failure behavior.
+
+</ChipNote>
+
+## Common interview questions
+
+**Why cast the argument of isspace to unsigned char?**
+
+A plain char can be negative. The classification functions require EOF or a value representable as unsigned char.
+
+**How do you parse a UART field with no terminator?**
+
+Pass a length, bound every read by the end of the field and track the first unconsumed byte. Avoid an unrestricted string scan.
+
+**How would you reject trailing junk in a configuration file?**
+
+After the digit loop skip permitted whitespace and require the terminator before writing the result. Alternatively use strtol and check the end pointer, errno and destination range.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. How does 42 change after appending digit 5?
+2. Does the checked parser accept a single minus sign?
+3. What happens to 12.5 in prefix mode?
+4. Why can a zero return from standard atoi be ambiguous?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. 425. Multiply by ten and add five.
+2. No. A digit must follow the optional sign.
+3. It produces 12 and stops at the decimal point.
+4. Both a valid zero and input without digits can produce zero.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Digit conversion | Subtract the character code of zero |
+| Accumulate | Multiply by ten and add the digit |
+| Positive limit | 2147483647 for signed 32-bit |
+| Negative magnitude limit | 2147483648 for signed 32-bit |
+
+## References
+
+- [C11 committee draft N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+
+**Related** · [Strings in C](/c-and-cpp/strings/) · [Topic map](/#mind-map)

@@ -1,0 +1,130 @@
+---
+title: "FreeRTOS tasks & scheduling"
+description: "A blocked task is waiting for an event or timeout. When that wait ends, it becomes ready and can be scheduled."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+FreeRTOS is a real-time operating system for embedded devices. A **task** is a function with its own execution state. In FreeRTOS each task has a stack and a task control block (TCB). The kernel uses the TCB to track information such as the task’s priority and saved stack position.
+
+On a single core, only one task executes at a time. The **scheduler** chooses which ready task runs. A **context switch** saves enough of the current task’s state to resume it later and restores the next task’s state.
+
+<ChipNote kind="fact">
+
+A task can be ready for a long time without running. Scheduling latency includes time spent behind every higher-priority activity that remains runnable.
+
+</ChipNote>
+
+## Task states
+
+| State | Meaning | Example |
+| --- | --- | --- |
+| Running | Currently executing | Decoding a packet |
+| Ready | Eligible to run | Packet available, CPU busy |
+| Blocked | Waiting for an event or timeout | Waiting on an empty queue |
+| Suspended | Explicitly removed from scheduling | Disabled by another task until resumed |
+
+In a preemptive configuration a higher-priority task becoming ready can interrupt a lower-priority task. Equal-priority tasks can share CPU time at tick boundaries when time slicing is enabled. A blocked task consumes no CPU while it waits.
+
+<ChipNote kind="try">
+
+A priority-4 task waits for a sample, priority 3 is ready and priority 1 is running. Which task should run at the next scheduling decision?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+Priority 3. The blocked task is ineligible even though its priority is higher.
+
+</details>
+
+## Task switching
+
+Assume single-core FreeRTOS with preemption enabled. A priority-3 decoder waits on an empty queue. A priority-1 logger runs. Larger task priority numbers take precedence.
+
+| Event | Decoder | Logger |
+| --- | --- | --- |
+| Queue empty | Blocked | Running |
+| ISR queues a byte | Ready | Interrupted |
+| Requested switch at ISR exit | Running | Ready |
+| Decoder waits again | Blocked | Running |
+
+The ISR uses an allowed interrupt priority and a FromISR API. If a higher-priority task wakes, request the port’s context switch before returning. The scheduler then restores the decoder’s saved context.
+
+A high-priority poll loop can starve the logger. Waiting on the queue releases the CPU. For periodic sampling, delaying until an absolute tick target keeps work time from accumulating into the period.
+
+<ChipNote kind="warning">
+
+A high-priority loop that polls an empty device can keep lower priorities from ever running. Wait on the event that makes progress possible.
+
+</ChipNote>
+
+## Relative and periodic delays
+
+Assume one tick per millisecond, work taking 3 ms and a desired interval of 10 ms. A relative delay starts counting when the task calls the delay function.
+
+| Iteration | Delay 10 ticks after work | Target every 10 ticks |
+| --- | ---: | ---: |
+| First start | 0 | 0 |
+| Second start | 13 | 10 |
+| Third start | 26 | 20 |
+
+A periodic task can keep the previous scheduled wake time and advance it by one period. In FreeRTOS, `xTaskDelayUntil` supports that pattern. The target time makes the task eligible. Higher-priority work can still postpone execution.
+
+<ChipNote kind="debug">
+
+Record the interrupt time, the time the task becomes ready and its first instruction after wakeup. Separate delays in delivering the event from delays in scheduling the task.
+
+</ChipNote>
+
+## Common interview questions
+
+**What happens when work takes longer than the period?**
+
+The next target may already be past. Decide whether to skip expired jobs, catch up or report an overrun.
+
+**Can a one-tick delay last much less than a full tick?**
+
+Yes. A call just before a tick boundary may unblock at that next boundary.
+
+**Can taskYIELD guarantee time for the logger?**
+
+No. If the decoder stays ready and has the highest priority, the scheduler can select it again. Block on an event or a delay when there is no work.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. What is the tick interval at 250 Hz?
+2. What state describes a task waiting for an empty queue to receive data?
+3. Does an interrupt permanently change the interrupted task’s priority?
+4. How many periods fit in one second at a 20 ms period?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. 4 ms. Divide a second by 250.
+2. Blocked while the receive waits.
+3. No. Exception urgency and scheduler priority are separate mechanisms.
+4. 50, assuming each job can meet its deadline.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Running | Currently executing |
+| Ready | Eligible for selection |
+| Blocked | Waiting for event or timeout |
+| Suspended | Explicitly excluded until resumed |
+
+## References
+
+- [FreeRTOS task states](https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/01-Tasks-and-co-routines/02-Task-states)
+- [FreeRTOS kernel reference manual](https://www.freertos.org/media/2018/FreeRTOS_Reference_Manual_V10.0.0.pdf)
+
+**Related** · [Queues](/concurrency/queues/) · [Topic map](/#mind-map)

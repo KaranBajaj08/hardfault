@@ -1,0 +1,150 @@
+---
+title: "memcpy in C"
+description: "Copy a fixed number of bytes between non-overlapping ranges. Test the byte count and the boundaries."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+`memcpy` copies a specified number of bytes from a source region to a destination region. It is commonly used to copy an array, a packet or part of an image. The source and destination ranges must be valid and must not overlap.
+
+```c
+#include <string.h>
+unsigned char src[] = {0x41, 0x00, 0x42};
+unsigned char dst[3];
+memcpy(dst, src, sizeof src);
+```
+
+All three bytes are copied, including the zero in the middle. The function does not look for a string terminator or append one.
+
+<ChipNote kind="fact">
+
+The return value of `memcpy` is the original destination address. It does not point past the copied bytes.
+
+</ChipNote>
+
+## Function parameters
+
+| Parameter | Meaning |
+| --- | --- |
+| `void *dst` | Starting address of writable storage |
+| `const void *src` | Starting address of readable storage |
+| `size_t n` | Number of bytes to copy |
+
+The caller supplies the size. For an array of five 16-bit readings on an eight-bit-byte target, the full copy takes ten bytes. Inside a function that receives a pointer, `sizeof` on that pointer gives the pointer size. Pass the byte count explicitly.
+
+The implementation uses character pointers because standard C cannot increment a `void *` by a defined element size.
+
+<ChipNote kind="try">
+
+A source contains `AA 00 BB CC`. Copy three bytes to offset one of `11 22 33 44 55`. What remains?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+`11 AA 00 BB 55`. The embedded zero is copied and both guard bytes stay untouched.
+
+</details>
+
+## Byte copy in C
+
+Implement the byte-wise contract first. Both ranges must be valid for the requested length and must not overlap. Return the original destination so the caller can use it directly.
+
+```c
+#include <stddef.h>
+void *copy_bytes(void *restrict dst,
+                 const void *restrict src, size_t n) {
+    unsigned char *d = dst;
+    const unsigned char *s = src;
+    for (size_t i = 0; i < n; ++i)
+        d[i] = s[i];
+    return dst;
+}
+```
+
+Character pointers let C inspect object representations one byte at a time. A zero byte has no special meaning here. After iteration i, the first i + 1 destination bytes match the source. The loop uses constant temporary storage.
+
+Try copying `41 00 42` into the middle of `EE EE EE EE EE`. Expect `EE 41 00 42 EE`. Test lengths zero, one and the full source size. Keep the sentinel bytes to catch an off-by-one write.
+
+<ChipNote kind="warning">
+
+Using `sizeof src` after an array has become a pointer copies a pointer-sized number of bytes. The result can look correct for one particular input size.
+
+</ChipNote>
+
+## Destination bounds
+
+Suppose a caller supplies an offset and a length. Check that the range fits without first adding two untrusted unsigned sizes.
+
+```c
+#include <stdbool.h>
+#include <stddef.h>
+#include <string.h>
+
+bool place(unsigned char *dst, size_t capacity,
+           size_t offset, const void *src, size_t n) {
+    if (offset > capacity || n > capacity - offset)
+        return false;
+    if (n) memcpy(dst + offset, src, n);
+    return true;
+}
+```
+
+The caller still guarantees valid storage and disjoint ranges. With capacity 12 and offset 9, exactly three bytes fit. The first test prevents subtraction underflow. The short-circuit operator ensures the second test runs only after the offset is known to fit.
+
+<ChipNote kind="debug">
+
+Compare the complete destination against an expected byte array, including guards on both sides. A string comparison can stop at a zero before detecting a bad byte.
+
+</ChipNote>
+
+## Common interview questions
+
+**When does a manual loop have an advantage?**
+
+A device may require a fixed address or exact access width. Use its documented I/O operations rather than treating a register as ordinary memory.
+
+**Can this function copy a structure containing a pointer?**
+
+It copies the pointer representation. It does not allocate or copy the pointed-to object.
+
+**Can you speed this up by casting both pointers to uint32_t pointers?**
+
+Arbitrary inputs may violate alignment and effective-type rules. A word-copy implementation must also handle trailing bytes without reading past the source. Benchmark the platform library first.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. How many bytes copy four 32-bit values on an eight-bit-byte target?
+2. What if offset equals capacity and length is one?
+3. What does a valid zero-length copy change?
+4. Which operation handles overlapping ranges?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. 16 bytes, four bytes per value.
+2. Reject it because zero bytes remain.
+3. No destination bytes are modified.
+4. Use `memmove`. Overlap violates the contract of `memcpy`.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Argument order | Destination, source, byte count |
+| Read range | First n source bytes |
+| Overlap | Disallowed |
+| Return value | Original destination |
+
+## References
+
+- [C11 committee draft N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+
+**Related** · [Pointer arithmetic](/c-and-cpp/pointer-arithmetic/) · [memmove in C](/labs/write-memmove/) · [Topic map](/#mind-map)

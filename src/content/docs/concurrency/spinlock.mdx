@@ -1,0 +1,128 @@
+---
+title: "Spinlocks"
+description: "A spinlock waits by repeatedly checking the lock. An ISR must not spin on a lock held by the code it interrupted."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **spinlock** protects a critical section by making a contender repeatedly try to acquire the lock. This is **busy waiting**. The waiting CPU continues to execute instructions, consuming time and power.
+
+<ChipNote kind="fact">
+
+A spinlock saves a sleep and wakeup only if the owner can run and release it while the contender waits.
+
+</ChipNote>
+
+## Acquisition and release
+
+A simple spinlock uses an atomic operation that checks the previous lock state and marks it taken in one indivisible step. A separate read followed by a write would allow two CPUs to observe an unlocked state and both enter.
+
+```text
+while atomic_test_and_set(lock, acquire) reports already set:
+    pause
+update shared state
+atomic_clear(lock, release)
+```
+
+Acquire and release ordering makes protected updates visible to the next owner. Real firmware should use the platform’s lock implementation, including its rules for preemption and interrupts.
+
+A short spin can be useful when another CPU is currently executing a very small critical section. Waiting for I/O or a scheduler tick while holding a spinlock can keep other CPUs busy for a long time. A blocking mutex is generally preferable in task context when the wait can be long.
+
+<ChipNote kind="try">
+
+CPU A holds a lock for 4 µs. CPU B starts spinning 1 µs later. How much CPU time can B spend waiting?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+About 3 µs if A continues running and releases on schedule. Any preemption of A extends the wait.
+
+</details>
+
+## Interrupt deadlock
+
+On one core, a task takes a spinlock. An interrupt preempts it and tries to acquire the same lock. The handler spins until the task releases it. The task cannot resume until the handler returns. Neither can make progress.
+
+For a short task/ISR update on one core, save the previous interrupt mask, exclude every relevant interrupt, update the state and restore the saved mask. Use the platform’s critical-section API so the compiler also respects the boundary.
+
+Across multiple cores, masking local interrupts still leaves remote writers. A platform lock that combines local interrupt exclusion with inter-core locking can cover both. Keep its scope short and avoid sleeping, allocating or logging inside it.
+
+<ChipNote kind="warning">
+
+A slow operation inside a spinlock increases waiting time on every competing core. Move allocation, formatting and I/O outside the protected region.
+
+</ChipNote>
+
+## Interrupt masking and multicore access
+
+Suppose a task and a local interrupt both update a list, and another core can touch it too. Local masking addresses preemption on this core. A shared lock addresses simultaneous access by the other core.
+
+```text
+save current local interrupt mask
+exclude local interrupt users of the list
+acquire shared spinlock
+change list links
+release shared spinlock
+restore saved interrupt mask
+```
+
+Use the platform’s combined API when available. Reenabling interrupts before unlocking can let a local handler interrupt the owner and immediately wait on it.
+
+<ChipNote kind="debug">
+
+Capture owner CPU, context and acquisition timestamp. If a waiter runs on the owner’s CPU inside an interrupt, investigate local preemption before increasing a timeout.
+
+</ChipNote>
+
+## Common interview questions
+
+**Why use a try-lock in an interrupt?**
+
+Failure lets the handler record deferred work and return, provided the device can tolerate that delay.
+
+**Does disabling local interrupts protect against CPU 2?**
+
+No. Other cores still execute and need their own coordinated access to the same state.
+
+**Would an atomic test-and-set fix the original deadlock?**
+
+No. It makes claiming the lock indivisible, but the interrupted owner still cannot execute the release. Change which contexts can contend or use a nonblocking handoff.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. Can a spinlock protect a sleeping transaction?
+2. Why save the old mask?
+3. What makes a test-and-set operation special?
+4. When does a single-core spin wait become permanent?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. Avoid it. Other CPUs can waste the entire sleep interval spinning.
+2. An outer critical section may already have disabled interrupts.
+3. It returns the previous state and claims the lock in one atomic operation.
+4. When the waiter prevents the only owner from running and releasing the lock.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Acquisition | Atomic test and claim |
+| Contention | CPU busy-waits |
+| Local ISR contention | Exclude relevant interrupts before locking |
+| Release | Unlock before restoring interrupt state |
+
+## References
+
+- [C11 committee draft N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+- [STM32 Cortex-M4 programming manual](https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf)
+
+**Related** · [Mutexes](/concurrency/mutex/) · [Interrupt race conditions](/concurrency/race/) · [Topic map](/#mind-map)

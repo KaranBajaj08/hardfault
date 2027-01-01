@@ -1,0 +1,152 @@
+---
+title: "Lock-free SPSC ring buffer"
+description: "One producer and one consumer can share a ring buffer without a lock when they publish their positions with the right memory ordering."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+**SPSC** means single producer, single consumer. One execution context adds items and one removes them. For example, one UART receive handler might supply bytes to one parser task. A second writer would break the ownership rule.
+
+<ChipNote kind="fact">
+
+Reading your own index needs no information from the other side. Reading the peer’s index can transfer the right to access a slot.
+
+</ChipNote>
+
+## Slot ownership
+
+Each slot changes hands in a fixed sequence.
+
+1. The producer checks for free space by reading the consumer’s position.
+2. It writes a byte into the free slot and publishes the new head.
+3. The consumer observes the new head and reads the byte.
+4. It publishes the new tail, allowing the producer to reuse that slot.
+
+Only the producer changes head, but the consumer reads it. The same relationship applies in reverse to tail. Both indices therefore need safe cross-context access.
+
+## Memory ordering
+
+A **release store** publishes the preceding work. An **acquire load** that observes that publication lets the reader rely on the earlier work. This protects the ordinary bytes in the array without making every byte atomic. The index operations must also be lock-free on the target for this implementation to qualify as lock-free.
+
+<ChipNote kind="try">
+
+The producer writes data and is interrupted just before updating head. Can the consumer read that slot?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+No. The published head still marks the slot outside the readable range.
+
+</details>
+
+## C11 implementation
+
+The following ring uses eight slots. Static initialization sets both indices to zero. Each operation returns immediately if it cannot proceed.
+
+```c
+#include <stdatomic.h>
+#include <stdbool.h>
+static atomic_uint head, tail;
+static unsigned char data[8];
+
+bool send_byte(unsigned char b) {
+    unsigned h = atomic_load_explicit(&head, memory_order_relaxed);
+    unsigned next = (h + 1u) & 7u;
+    if (next == atomic_load_explicit(&tail, memory_order_acquire))
+        return false;
+    data[h] = b;
+    atomic_store_explicit(&head, next, memory_order_release);
+    return true;
+}
+
+bool recv_byte(unsigned char *b) {
+    unsigned t = atomic_load_explicit(&tail, memory_order_relaxed);
+    if (t == atomic_load_explicit(&head, memory_order_acquire))
+        return false;
+    *b = data[t];
+    atomic_store_explicit(&tail, (t + 1u) & 7u, memory_order_release);
+    return true;
+}
+```
+
+Seven bytes fit. The mask works because eight is a power of two. Each side can read its own index with relaxed ordering. Its acquire of the other index pairs with the other side’s release. A stale observation can cause a temporary full or empty result.
+
+Check `atomic_is_lock_free` for both indices and verify toolchain and platform ISR support before using this from an interrupt. C11 permits implementations that use locks.
+
+<ChipNote kind="warning">
+
+Two calls from different interrupt priorities can be two producers even when both invoke the same function. Count the execution contexts that can overlap.
+
+</ChipNote>
+
+## Publication trace
+
+Begin with head and tail at zero. The producer sends 0x41, then the consumer reads it.
+
+| Step | Head | Tail | Slot 0 |
+| --- | ---: | ---: | --- |
+| Producer fills slot | 0 | 0 | Private to producer |
+| Producer publishes head | 1 | 0 | Available to consumer |
+| Consumer copies byte | 1 | 0 | Still owned by consumer |
+| Consumer publishes tail | 1 | 1 | Released |
+
+The slot’s bytes can remain 0x41 after removal. Indices control availability. An observer sampling both indices independently may see a mixture of instants, so a diagnostic occupancy figure can be approximate.
+
+<ChipNote kind="debug">
+
+Pause the producer immediately before its release store and verify the reader observes empty. Pause the consumer before its release and verify the writer respects the full condition after the other slots fill.
+
+</ChipNote>
+
+## Common interview questions
+
+**What if the consumer is slower on average?**
+
+The queue eventually fills. Define whether to reject, throttle or signal loss. Ordering cannot manufacture capacity.
+
+**Why check the target’s generated instructions?**
+
+An atomic operation can call a library helper on some targets. Verify lock freedom, alignment and interrupt-context support.
+
+**What breaks if two interrupts can produce concurrently?**
+
+Both can load the same head and write the same slot. A release store publishes data but does not reserve a unique position.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. Which side writes tail?
+2. How many bytes fit in the example?
+3. Why is the byte array ordinary memory?
+4. Can a full indication become outdated immediately?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. The consumer after completing its read.
+2. Seven because one slot is reserved.
+3. The ownership protocol orders conflicting accesses so they never race.
+4. Yes. The consumer can release a slot just after the check.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Head writer | Producer |
+| Tail writer | Consumer |
+| Publish slot or release it | Release store |
+| Observe peer progress | Acquire load |
+
+## References
+
+- [Linux kernel circular buffers](https://docs.kernel.org/core-api/circular-buffers.html)
+- [C11 committee draft N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+
+**Related** · [MPMC ring buffer](/concurrency/mpmc/) · [Topic map](/#mind-map)

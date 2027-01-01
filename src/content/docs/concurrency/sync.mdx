@@ -1,0 +1,138 @@
+---
+title: "Synchronization"
+description: "Mutexes, semaphores, condition variables, and spinlocks solve different kinds of coordination problems."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+**Synchronization** coordinates access to shared data and the order in which work happens. Two tasks can interfere even on a single core because the scheduler can interrupt an operation partway through.
+
+<ChipNote kind="fact">
+
+A critical section covers all the operations needed to preserve a rule about shared state. The rule can involve more than one variable.
+
+</ChipNote>
+
+## Shared data
+
+Suppose two tasks each execute `count++` once, starting from 5. A simple implementation reads, adds and writes. One possible sequence at the instruction level is shown below.
+
+| Step | Task A | Task B | Stored count |
+| --- | --- | --- | --- |
+| 1 | Reads 5 | | 5 |
+| 2 | | Reads 5 | 5 |
+| 3 | Writes 6 | | 6 |
+| 4 | | Writes 6 | 6 |
+
+One increment is lost. In C, unsynchronized conflicting non-atomic thread accesses also constitute a data race with undefined behavior. Use an atomic increment for a standalone counter or protect the whole update with a lock.
+
+## Mutual exclusion and signaling
+
+**Mutual exclusion** limits who may enter a critical section. **Signaling** lets one activity wait for progress in another. A worker waiting for a completed transfer needs a signal. Two workers changing the same device settings need a rule for exclusive access.
+
+<ChipNote kind="try">
+
+Two tasks each read that one slot remains and both accept a request. Is an atomic decrement alone enough?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+No. The test and reservation must be one synchronized action. A counting semaphore initialized to one can do both.
+
+</details>
+
+## Synchronization primitives
+
+A sensor driver has three requirements. Only one task may change the bus configuration at a time. A worker must learn that a transfer finished. Each captured sample must reach the logger. Each requirement preserves different information.
+
+| Requirement | Primitive | What survives |
+| --- | --- | --- |
+| Exclusive bus use | Mutex | Ownership until unlock |
+| One outstanding completion | Binary semaphore | One pending token |
+| Count free buffers | Counting semaphore | Bounded count |
+| Preserve each sample | Queue | Ordered items up to capacity |
+| Wait until space exists | Condition variable plus mutex | Predicate in shared state |
+| Protect a few instructions across CPUs | Spinlock | Exclusive access while held |
+
+Walk through two completions before the worker runs. A binary semaphore can merge them. A counting semaphore can preserve two tokens but loses the sample identities. A queue of buffer indices keeps both identities if space remains.
+
+<ChipNote kind="warning">
+
+Reading a protected variable without its lock just for a quick check can itself create a data race. Give diagnostic readers a synchronized snapshot.
+
+</ChipNote>
+
+## Check and reserve
+
+Consider a shared pool where callers need different numbers of blocks. The decision and change belong under one lock.
+
+```text
+lock(pool)
+if needed <= available:
+    available -= needed
+    accepted = true
+else:
+    accepted = false
+unlock(pool)
+```
+
+With five available and two callers requesting three each, the first leaves two. The second sees two and fails. If both checked before locking, each could accept and reserve a total of six. Take the same lock when returning capacity. Keep slow work outside the lock after identifying the actual blocks.
+
+<ChipNote kind="debug">
+
+Record the order of acquisitions and releases with task IDs. Look for two locks taken in opposite orders or a caller waiting for work that requires its own lock.
+
+</ChipNote>
+
+## Common interview questions
+
+**What separates a race condition from a deadlock?**
+
+A race makes results depend on timing. In a deadlock the participants wait on each other and none can proceed.
+
+**When is an atomic counter appropriate?**
+
+When the update concerns just that counter and does not also need to keep a list or payload consistent.
+
+**What if only the most recent temperature matters?**
+
+Use a synchronized latest-value slot with a wakeup, or a one-item overwrite queue. Document that intermediate readings may be skipped.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. Which primitive protects two related configuration fields in task context?
+2. Which primitive remembers one pending completion?
+3. Which primitive preserves source IDs and order?
+4. Why is a delay an unreliable synchronization method?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. A shared mutex around both reads and writes preserves a consistent pair.
+2. An initially empty binary semaphore stores one permit.
+3. A queue of records stores both within its capacity.
+4. Time passing gives no guarantee that another task completed its operation.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Exclusive access | Mutex |
+| Count available resources | Counting semaphore |
+| Pass records | Queue |
+| Wait for a predicate | Condition variable and mutex |
+
+## References
+
+- [C11 committee draft N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+- [FreeRTOS kernel reference manual](https://www.freertos.org/media/2018/FreeRTOS_Reference_Manual_V10.0.0.pdf)
+
+**Related** · [Semaphores](/concurrency/semaphore/) · [Topic map](/#mind-map)

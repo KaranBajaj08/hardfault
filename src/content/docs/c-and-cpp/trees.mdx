@@ -1,0 +1,139 @@
+---
+title: "Trees"
+description: "A binary tree has up to two children per node. Traversal order determines when a node is visited relative to its children."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **tree** organizes nodes in a hierarchy. The top node is the **root**. A node directly below another node is its **child**. A node with no children is a **leaf**. Each child can be the root of a smaller tree, called a subtree.
+
+A **binary tree** has at most two children per node, usually called left and right. Either child pointer can be null. A null root represents an empty tree.
+
+<ChipNote kind="fact">
+
+A tree with n nodes has n − 1 parent-to-child edges when n is positive. Every node except the root has exactly one parent.
+
+</ChipNote>
+
+## Traversal
+
+Consider a root with value 8, left child 3 and right child 12. The order depends on when you process the parent relative to each subtree.
+
+| Order | Steps | Values |
+| --- | --- | --- |
+| Preorder | Parent, left, right | 8, 3, 12 |
+| Inorder | Left, parent, right | 3, 8, 12 |
+| Postorder | Left, right, parent | 3, 12, 8 |
+
+A general binary tree allows values in any position. Searching it may require looking at every node. An ordering rule lets you eliminate a whole subtree at each comparison.
+
+<ChipNote kind="try">
+
+Insert 4, 2, 6, 1 and 3 into an empty binary search tree. Which nodes does a lookup for 3 visit?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+4, 2, 3. The target is smaller than 4 and greater than 2.
+
+</details>
+
+## Binary search trees
+
+A binary search tree stores smaller keys to the left and larger keys to the right. Assume keys are unique. Insert 8, 3, 12 and 5 in that order. To find 5, move left at 8, right at 3, then stop at 5.
+
+```c
+struct Tree {
+    unsigned id;
+    struct Tree *left, *right;
+};
+
+const struct Tree *find(const struct Tree *p, unsigned id) {
+    while (p && p->id != id)
+        p = id < p->id ? p->left : p->right;
+    return p;
+}
+```
+
+Search costs one comparison step per level and uses constant stack space here. Inserting sorted keys into an ordinary unbalanced tree can turn it into a chain. For a fixed command set, a sorted array with binary search offers predictable space and avoids allocation.
+
+**Traversal** changes when you visit the parent. Inorder gives 3, 5, 8, 12. Preorder gives 8, 3, 5, 12. Postorder gives 5, 3, 12, 8.
+
+<ChipNote kind="warning">
+
+Checking each node only against its immediate children misses deeper violations. A 12 under the left child of root 8 violates the root’s bound even if its own parent is smaller.
+
+</ChipNote>
+
+## Tree height
+
+Use the number of nodes on the longest root-to-leaf path as height here. An empty tree has height zero. Other definitions count edges, so agree on the convention first.
+
+```c
+unsigned height(const struct Tree *p) {
+    if (!p) return 0;
+    unsigned left = height(p->left);
+    unsigned right = height(p->right);
+    return 1 + (left > right ? left : right);
+}
+```
+
+A leaf returns 1. If a parent has a left subtree of height 2 and a right subtree of height 1, it returns 3. Every node is visited once. The maximum number of live recursive calls grows with the height, which can reach the number of nodes.
+
+<ChipNote kind="debug">
+
+Log the range of allowed values as you descend. A left step tightens the upper bound and a right step tightens the lower bound. Track whether a bound exists so extreme keys remain usable.
+
+</ChipNote>
+
+## Common interview questions
+
+**When does inorder traversal produce sorted output?**
+
+When the search-tree ordering holds throughout the tree. Ordinary binary trees have no such guarantee.
+
+**How does breadth-first traversal use memory?**
+
+A queue holds nodes waiting at the current and next levels. Peak storage depends on width, which can greatly exceed height.
+
+**Which traversal would you use to free the tree?**
+
+Postorder. Release both children while the parent still holds their addresses, then free the parent. Bound recursion depth on a small task stack.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. How many edges connect seven nodes in a tree?
+2. What is the node-count height after inserting 1, 2, 3, 4 in order?
+3. What does a null child mean during search?
+4. What is the minimum node-count height for seven nodes?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. Six. Each of the six non-root nodes has one incoming link.
+2. Four. Each new key goes to the right in this unbalanced tree.
+3. The target is absent if the ordering rule was maintained.
+4. Three. The three levels can hold 1 + 2 + 4 nodes.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Lookup | O(height) in a search tree |
+| Inorder | Left, parent, right |
+| Preorder | Parent, left, right |
+| Postorder | Left, right, parent |
+
+## References
+
+- [C11 committee draft N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+
+**Related** · [Function calls & stack frames](/hardware/frames/) · [Topic map](/#mind-map)

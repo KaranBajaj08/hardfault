@@ -1,0 +1,142 @@
+---
+title: "Out-of-order execution & memory ordering"
+description: "Compiler reordering, CPU execution order, and the order in which memory operations become visible are separate concepts."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+**Memory ordering** describes which effects of reads and writes another observer is allowed to see, and in what order. It matters when two threads share data or when a CPU exchanges data with a device.
+
+<ChipNote kind="fact">
+
+An acquire load orders later accesses when it observes the corresponding release. Merely putting acquire and release somewhere in each thread is insufficient.
+
+</ChipNote>
+
+## Instruction order and visibility
+
+- The **compiler** can change instruction order while preserving the behavior required by the language.
+- A processor with **out-of-order execution** can start an independent instruction while an earlier instruction waits for data.
+- The **memory system** can buffer stores. A write may become visible to another core later than the issuing core expects.
+
+These are separate mechanisms. Even an in-order processor can have buffered writes. Programs must rely on the guarantees of the language and platform.
+
+## Atomicity and ordering
+
+An atomic operation prevents other threads from observing a partial update of that atomic object. Ordering also determines what can be inferred about accesses to other objects.
+
+A relaxed atomic counter can count completed operations when only the number matters. When a flag grants permission to read an associated payload, the reader also needs a guarantee about when the payload was written.
+
+<ChipNote kind="try">
+
+The reader observes ready as false. May it examine the ordinary payload to check whether it looks complete?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+No. It has no synchronization with the producer’s write. Wait for publication before accessing it.
+
+</details>
+
+## C11 release and acquire
+
+A producer writes a payload and sets a ready flag. A consumer checks the flag and reads the payload. Source order, instruction execution and visibility to another core can differ. C11 atomics give the two threads a way to agree on publication.
+
+```c
+#include <stdatomic.h>
+#include <stdbool.h>
+static int sample;
+static atomic_bool ready = false;
+
+void publish_once(int value) {
+    sample = value;
+    atomic_store_explicit(&ready, true, memory_order_release);
+}
+
+bool try_read(int *out) {
+    if (!atomic_load_explicit(&ready, memory_order_acquire))
+        return false;
+    *out = sample;
+    return true;
+}
+```
+
+When the acquire reads the value from the release, the earlier sample write happens before the later sample read. This example has one publisher and exactly one publication. Leaving the flag true while rewriting the sample would allow overlapping accesses.
+
+<ChipNote kind="warning">
+
+A relaxed atomic flag avoids a race on the flag alone. It gives no publication guarantee for adjacent ordinary data.
+
+</ChipNote>
+
+## Reusable mailbox
+
+One publication protects one transfer. Reusing a slot also requires a return signal. For a single producer and single consumer, use a shared atomic flag initially false.
+
+```text
+producer                              consumer
+acquire-load until empty              acquire-load until full
+write payload                         copy payload to private storage
+release-store full                    release-store empty
+```
+
+The producer’s release protects the payload write. The consumer’s release protects the end of its read. Clearing the flag before copying finishes allows the producer to overwrite data still in use. On a real-time system prefer a blocking wait if the other participant could be prevented from running.
+
+<ChipNote kind="debug">
+
+Log sequence numbers inside the transferred payload. If a header and payload disagree, inspect both the publication point and the point at which the writer is allowed to reuse storage.
+
+</ChipNote>
+
+## Common interview questions
+
+**Does a memory fence make a multiword object atomic?**
+
+No. A protocol must still prevent the reader from racing with changes to the object.
+
+**Can relaxed ordering suit statistics?**
+
+Yes for independent atomic counts when the number itself is all that is needed. It cannot establish that other data is ready.
+
+**Why can’t the flag just be volatile?**
+
+Volatile does not establish a happens-before relationship between C threads. Even a relaxed atomic flag alone would leave the payload accesses unordered.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. What publishes the bytes in the mailbox?
+2. When may the consumer access the payload?
+3. Why copy before setting empty?
+4. Why can testing on one CPU miss a bug?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. The release store of full after writing them.
+2. After an acquire observes the corresponding full publication.
+3. The producer can immediately reuse the slot once it sees empty.
+4. Different compiler choices and execution timings can hide a missing synchronization edge.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Relaxed | Atomicity without payload publication |
+| Release | Publish preceding work |
+| Acquire | Observe a matching publication |
+| Slot reuse | Require a return handoff |
+
+## References
+
+- [C11 committee draft N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+- [Linux kernel circular buffers](https://docs.kernel.org/core-api/circular-buffers.html)
+
+**Related** · [Synchronization](/concurrency/sync/) · [Lock-free SPSC ring buffer](/concurrency/spsc/) · [Topic map](/#mind-map)

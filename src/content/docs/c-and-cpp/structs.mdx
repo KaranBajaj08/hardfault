@@ -1,0 +1,154 @@
+---
+title: "Structs"
+description: "A struct groups fields in one object. The compiler may add padding between fields or at the end."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **structure** groups related values under one name. Each named value is a **member** and has its own type. A sensor reading might contain a channel number and a measured voltage.
+
+```c
+struct Reading {
+    unsigned channel;
+    int millivolts;
+};
+
+struct Reading r = { .channel = 2, .millivolts = 3300 };
+struct Reading *p = &r;
+```
+
+<ChipNote kind="fact">
+
+In a C structure whose first member is an ordinary field, that field begins at offset zero. Trailing padding makes the next array element suitably aligned.
+
+</ChipNote>
+
+## Member access
+
+Use `r.channel` for a structure object and `p->channel` for a pointer to one. The expression `p->channel` means `(*p).channel`. Writing `p->millivolts = 3290` changes the same object you read through `r`.
+
+Assigning `struct Reading copy = r` creates a separate object. Changing `copy.channel` leaves `r.channel` alone. If a member is a pointer, assignment copies the address. Both structures can still refer to the same data.
+
+## Memory layout
+
+Members appear in declaration order. Each type can require a starting address divisible by a particular number of bytes. The compiler inserts unused bytes, called **padding**, to meet those alignment requirements.
+
+<ChipNote kind="try">
+
+A target aligns 32-bit integers to four bytes. Estimate the size of a structure containing a byte, a 32-bit integer and a byte.
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+Under the usual layout the offsets are 0, 4 and 8. Three trailing bytes round the total to 12.
+
+</details>
+
+## Alignment and padding
+
+Consider a target where the three integer types below require alignment of one, four and two bytes respectively. A typical ABI lays out the fields in declaration order.
+
+```c
+#include <stdint.h>
+#include <stddef.h>
+struct Sample {
+    uint8_t channel;
+    uint32_t timestamp;
+    uint16_t value;
+};
+```
+
+| Bytes | Contents |
+| --- | --- |
+| 0 | Channel |
+| 1–3 | Padding before timestamp |
+| 4–7 | Timestamp |
+| 8–9 | Value |
+| 10–11 | Padding before the next sample |
+
+Use `offsetof(struct Sample, timestamp)` and `sizeof(struct Sample)` to check your build. Putting the widest field first can reduce this example to eight bytes. Changing the layout breaks any interface that expects the old offsets.
+
+For a wire format, encode each field explicitly in the agreed byte order. Packing alone leaves byte order unresolved and can introduce unaligned accesses.
+
+<ChipNote kind="warning">
+
+Casting the receive buffer to a structure pointer assumes compatible alignment, representation, byte order and object access rules. A packed declaration solves only part of that problem.
+
+</ChipNote>
+
+## Wire format
+
+A sensor sends a channel byte followed by a 16-bit value, most significant byte first. The bytes `02 01 F4` mean channel 2 and reading 500. Decode the fields by their specified offsets.
+
+```c
+#include <stdint.h>
+
+struct Measurement { uint8_t id; uint16_t value; };
+
+struct Measurement decode(const uint8_t b[static 3]) {
+    return (struct Measurement) {
+        .id = b[0],
+        .value = (uint16_t)(((uint16_t)b[1] << 8) + b[2])
+    };
+}
+```
+
+The caller must supply three readable bytes. The high byte contributes 256 and the low byte contributes 244. The returned structure may occupy four bytes even though the packet uses three.
+
+<ChipNote kind="debug">
+
+Compare the protocol’s field offsets to `offsetof` in the target build. If the fields agree but a 16-bit value looks reversed, examine byte order next.
+
+</ChipNote>
+
+## Common interview questions
+
+**Does passing a structure by value protect everything it references?**
+
+The members are copied. A pointer member in the copy can still modify the original pointed-to storage.
+
+**Can two compilers choose different layouts?**
+
+Yes. Check the target ABI, alignment options and packing settings at every binary interface.
+
+**Why can memcmp disagree with a field-by-field comparison?**
+
+Two samples with identical field values can have different padding bytes. Compare the fields or compare canonical serialized records.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. What is the offset of member zero in an ordinary structure?
+2. How many bytes do ten 12-byte records occupy?
+3. What is the result for bytes `07 00 FF`?
+4. Why might field reordering be unsafe in a shared interface?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. Zero. Padding cannot precede the first member.
+2. 120, including each record’s trailing padding.
+3. ID 7 and value 255. The high byte contributes zero.
+4. Existing consumers still read the old offsets. Both ends must agree on a versioned layout.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Object member | obj.field |
+| Pointer member | `ptr->field` |
+| Member position | offsetof(type, field) |
+| Array element spacing | sizeof the structure including padding |
+
+## References
+
+- [C11 committee draft N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+
+**Related** · [Memory Addressing & Alignment](/c-and-cpp/memory-addressing/) · [Topic map](/#mind-map)

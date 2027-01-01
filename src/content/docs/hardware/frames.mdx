@@ -1,0 +1,136 @@
+---
+title: "Function calls & stack frames"
+description: "A function call may reserve stack space for local data and saved registers. That space can be reused after the function returns."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+The **stack** is a region of memory used to keep track of active function calls. A **stack pointer** holds the current stack position. The part used by a particular invocation is called its **stack frame**.
+
+<ChipNote kind="fact">
+
+A call can use zero extra stack bytes if the compiler needs no spills or saved registers. Source line count is a poor predictor of stack use.
+
+</ChipNote>
+
+## Function entry and return
+
+Suppose `main` calls `receive`, which calls `decode`. Each call needs a way to resume at the instruction following the call. The CPU or calling convention provides a return address.
+
+1. On entry, `receive` saves any registers it needs to preserve and reserves space for local data as needed.
+2. While `decode` runs, the saved state of `receive` remains available.
+3. On return, `decode` releases its frame and restores the required state. Execution resumes in `receive`.
+
+On a descending stack, reserving 16 bytes moves the stack pointer from `0x20001000` to `0x20000FF0`. Releasing them moves it back. The memory does not have to be erased. This last-in, first-out behavior also explains why recursive calls can have separate copies of the same local variable.
+
+<ChipNote kind="try">
+
+A descending stack starts at 0x20001000. Save two 32-bit registers and reserve 24 bytes. Where is SP now?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+The total is 32 bytes, or 0x20. SP ends at 0x20000FE0.
+
+</details>
+
+## Stack usage
+
+Arguments may arrive in registers. The compiler can eliminate unused locals or inline a call.
+
+Suppose the build reports these stack costs on a single stack.
+
+| Active calls | Added bytes | Total |
+| --- | ---: | ---: |
+| main | 32 | 32 |
+| main → receive | 80 | 112 |
+| main → receive → decode | 64 | 176 |
+| main → log | 96 | 128 |
+
+The deepest path needs 176 bytes before interrupts and alignment. The logger runs after receive returns, so it can reuse that space. If decode calls log instead, the peak rises to 272.
+
+Check compiler stack-usage reports against the call graph. Account separately for indirect calls, recursion, context saves and any interrupt nesting that uses this stack. A measured high-water mark only covers paths exercised.
+
+<ChipNote kind="warning">
+
+Adding every function’s frame size together overestimates mutually exclusive paths. Ignoring interrupted calls underestimates the peak on a shared stack.
+
+</ChipNote>
+
+## Stack frame layout
+
+Consider this example prologue and epilogue for a Thumb function. The body can call another function because it has saved its return link.
+
+```asm
+push {r4, lr}
+sub  sp, #24
+bl   sample
+add  sp, #24
+pop  {r4, pc}
+```
+
+| Offset from SP after allocation | Contents |
+| --- | --- |
+| 0–23 | Local storage |
+| 24–27 | Caller’s R4 |
+| 28–31 | Return link |
+
+The second half mirrors the first. The add skips the local storage. The pop restores R4 and loads the return address into PC. If the add is missing, the CPU can treat arbitrary local data as the return address.
+
+<ChipNote kind="debug">
+
+For a failure on return, compare SP immediately before the call and immediately after it. Inspect the saved return address before the epilogue to distinguish a bad adjustment from an overwritten frame.
+
+</ChipNote>
+
+## Common interview questions
+
+**How does an interrupt affect the budget?**
+
+Charge the saved exception frame to the interrupted stack. Add handler work to the stack the handler actually uses.
+
+**Where does a static local live?**
+
+It has static storage duration. Calls share one object, so recursion does not create independent copies.
+
+**Why can returning a pointer to a local array appear to work?**
+
+The bytes may remain there briefly, but the array’s lifetime ends on return. A later call can reuse the space. Let the caller supply storage.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. How many bytes does a four-register push use on Cortex-M4?
+2. Two sibling calls use 40 and 72 bytes. What do they add to peak use?
+3. What happens to SP on a matching return?
+4. Why can logging expose an overflow?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. 16, because each register is four bytes.
+2. 72 if they never overlap and use the same stack.
+3. It returns to its pre-call value under the usual calling convention.
+4. Formatting and its nested calls can extend an already deep path.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Stack pointer | Current stack position |
+| Stack frame | Storage for one active call |
+| Peak use | Deepest simultaneous allocations |
+| Recursion | Budget for every live invocation |
+
+## References
+
+- [Arm procedure call standard for 32-bit systems](https://github.com/ARM-software/abi-aa/blob/main/aapcs32/aapcs32.rst)
+
+**Related** · [Function calls & returns in assembly](/assembly/assembly-calls/) · [Topic map](/#mind-map)

@@ -1,0 +1,126 @@
+---
+title: "Memory barriers"
+description: "Arm DMB, DSB, and ISB have different ordering guarantees. A barrier alone does not make a C data race safe."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **memory barrier** is an operation that restricts how memory accesses can be ordered across a particular point. Firmware uses barriers when an observer, such as a peripheral or another CPU, must see operations in a specific order.
+
+<ChipNote kind="fact">
+
+A compiler barrier can affect the generated instruction order without producing any instruction of its own.
+
+</ChipNote>
+
+## Compiler and processor barriers
+
+A compiler barrier constrains instruction movement during compilation. It may emit no processor instruction. A processor barrier enforces architecture-defined rules at runtime. Platform intrinsics and driver APIs normally provide the relevant compiler constraints as well.
+
+## Ordering and completion
+
+Suppose software writes configuration A and then enables a device with write B. The device must see A before B. That is an **ordering** requirement. If the CPU must wait until a particular access has completed before continuing, that is a **completion** requirement.
+
+On Arm, the needed operation depends on the memory type, the observers involved and the device’s documented sequence. A barrier cannot make `count++` indivisible. For normal C data shared between threads, start with a mutex or language atomics.
+
+<ChipNote kind="try">
+
+The CPU writes a buffer in a write-back cache, then executes DMB. Can a noncoherent DMA engine still see old bytes?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+Yes. Dirty cache lines can remain private to the CPU. Use the required DMA synchronization operation before handing over the buffer.
+
+</details>
+
+## DMA transfers
+
+A direct memory access (DMA) controller moves data between a device and memory. A descriptor tells it which buffer to use and how many bytes to transfer. A driver fills a descriptor in normal RAM and writes a peripheral register to start DMA. The device must see the completed descriptor before acting on the register write.
+
+| Arm instruction | Effect |
+| --- | --- |
+| DMB | Orders explicit memory accesses on opposite sides within the selected scope |
+| DSB | Waits for required earlier accesses and relevant maintenance operations to complete before execution proceeds |
+| ISB | Refetches subsequent instructions so applicable execution-context changes take effect |
+
+On a noncoherent system, dirty cache lines may still hide the descriptor. Use the platform DMA synchronization API for the correct direction, then the required ordering and MMIO accessors before ringing the doorbell. Transfer ownership and leave the buffer alone until completion.
+
+For receive DMA, follow the platform’s ownership and cache synchronization rules before reading the result. Avoid sharing cache lines with unrelated writable data.
+
+<ChipNote kind="warning">
+
+A barrier used for changing instruction execution context cannot replace protection for shared C data. Choose the mechanism for the observer involved.
+
+</ChipNote>
+
+## Receive buffer ownership
+
+For a device writing into RAM, think about the lifetime of a cache line as well as the logical buffer.
+
+| Stage | Responsible party | Action |
+| --- | --- | --- |
+| Before submission | CPU | Prepare and synchronize the receive range for the device |
+| During transfer | Device | Write the payload while the CPU leaves the range alone |
+| After completion | CPU | Synchronize for CPU access before reading |
+
+If a buffer starts halfway through a cache line and an unrelated counter occupies the other half, invalidating the line can discard updates to that counter. Place independently owned objects on separate cache lines or use the platform’s supported allocation mechanism.
+
+<ChipNote kind="debug">
+
+Compare the physical transfer length, synchronized range and cache-line boundaries. A failure that consistently affects the last few bytes often deserves a range calculation check.
+
+</ChipNote>
+
+## Common interview questions
+
+**Why use an ISB after some system register changes?**
+
+It causes subsequent instructions to use the updated execution context where required by the architecture.
+
+**How does device completion differ from bus completion?**
+
+The device can accept a start command long before its internal operation finishes. Read its completion status or wait for the interrupt.
+
+**Does a DSB prove the peripheral finished its transfer?**
+
+No. Completion of the register access and completion of the device operation are different events. Wait for the documented status or completion interrupt.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. Which instruction primarily orders explicit memory accesses?
+2. Which instruction can require prior work to complete before continuing?
+3. Can a DMB flush every dirty line?
+4. What must the CPU know before reading a receive buffer?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. DMB, with the appropriate scope.
+2. DSB, for the operations covered by its architecture-defined semantics.
+3. No. Cache maintenance is a separate operation.
+4. The device has finished, ownership has returned and the required CPU synchronization is complete.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| DMB | Order relevant memory accesses |
+| DSB | Require completion of covered operations |
+| ISB | Refresh instruction execution context |
+| Cache maintenance | Synchronize buffers for the next owner |
+
+## References
+
+- [STM32 Cortex-M4 programming manual](https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf)
+- [C11 committee draft N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+
+**Related** · [Out-of-order execution & memory ordering](/concurrency/memory-ordering/) · [Topic map](/#mind-map)

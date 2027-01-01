@@ -1,0 +1,133 @@
+---
+title: "Condition variables"
+description: "A thread waits on a condition variable and rechecks the shared condition under the mutex after waking."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **condition variable** lets a thread sleep until another thread signals that shared state may have changed. The condition itself is an expression in your code, often called the **predicate**. For a queue, that expression might be `count > 0`.
+
+<ChipNote kind="fact">
+
+The same condition variable can wake a thread more than once before its predicate becomes true. The mutex protects the predicate across every check.
+
+</ChipNote>
+
+## Shared state and the mutex
+
+Three pieces work together.
+
+- The **shared state** records what happened, such as the current item count.
+- The **mutex** protects the state while threads inspect or change it.
+- The **condition variable** lets threads wait without repeatedly checking the state.
+
+A consumer that held the mutex while sleeping would prevent the producer from adding an item. Unlocking first and then going to sleep by hand creates a gap where a notification can be missed. A condition wait combines releasing the lock and beginning the wait into one coordinated operation.
+
+## Signal and broadcast
+
+A signal wakes at least one current waiter if any are waiting. A broadcast wakes all current waiters. Each still has to acquire the mutex and recheck its own predicate. No notification is saved for a future waiter.
+
+<ChipNote kind="try">
+
+A producer signals before the consumer starts waiting. Is the item lost?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+If the producer stored the item under the mutex, the consumer observes the updated predicate and skips the wait. The signal itself is not queued.
+
+</details>
+
+## POSIX condition waits
+
+Two consumers share a queue. The condition they care about is `count > 0`. A condition variable lets a waiting thread release the mutex and sleep atomically with respect to the producer taking the mutex and signaling.
+
+```c
+// POSIX threads, queue operations require m
+pthread_mutex_lock(&m);
+while (count == 0)
+    pthread_cond_wait(&available, &m);
+item = pop_locked();  // also decrements count
+pthread_mutex_unlock(&m);
+```
+
+The producer locks the same mutex, appends an item, increments the count, signals and unlocks. If it ran before the consumer, the count already records the item. A signal alone has no stored token.
+
+A woken thread reacquires the mutex before returning from wait. Another consumer may have taken the only item by then. The loop handles that race and spurious wakeups.
+
+<ChipNote kind="warning">
+
+Testing the predicate with a single if assumes a wakeup guarantees an item. A spurious wakeup or a competing consumer breaks that assumption.
+
+</ChipNote>
+
+## Producer and consumer
+
+The producer uses the same mutex as the waiting code above. Assume space has already been reserved.
+
+```c
+pthread_mutex_lock(&m);
+push_locked(item);  // increments count
+pthread_cond_signal(&available);
+pthread_mutex_unlock(&m);
+```
+
+With two waiting consumers and one item, a broadcast makes both eligible to run. Consumer A acquires the mutex, removes the item and unlocks. Consumer B acquires it next. Its wait has returned successfully, but the queue is empty. The loop sends B back to sleep without a second pop.
+
+<ChipNote kind="debug">
+
+Log the predicate under the mutex immediately before sleeping and after waking. Check that every producer changes the same state and signals the condition variable the consumer actually uses.
+
+</ChipNote>
+
+## Common interview questions
+
+**Why can’t you unlock and then call wait yourself?**
+
+A producer can change state and signal in the gap. The coordinated wait operation closes this missed-wakeup window.
+
+**Why use separate conditions for space and data?**
+
+They identify different predicates. A producer can notify a waiting consumer without waking another producer that still needs space.
+
+**How do you stop all workers when the queue closes?**
+
+Set a closed flag under the mutex and broadcast. Wait while empty and still open. Exit when closed and empty, allowing queued work to drain first.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. Which lock is held when a successful wait returns?
+2. What does a signal with no waiters store?
+3. One item arrives for five equivalent waiters. Which notification is usually enough?
+4. What must a timed waiter inspect before giving up?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. The same mutex passed to the wait has been reacquired.
+2. No permit. Shared state must record any progress.
+3. A signal can wake a consumer to process that one item.
+4. Recheck shared state while holding the mutex because a timeout can race with an update.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Predicate | Shared expression under lock |
+| Wait | Release mutex and sleep, then reacquire |
+| Signal | Wake a waiter if present |
+| Broadcast | Wake all current waiters |
+
+## References
+
+- [POSIX condition variable waits](https://man7.org/linux/man-pages/man3/pthread_cond_wait.3p.html)
+
+**Related** · [Mutexes](/concurrency/mutex/) · [MPMC ring buffer](/concurrency/mpmc/) · [Topic map](/#mind-map)

@@ -1,0 +1,135 @@
+---
+title: "Boot & startup"
+description: "After reset, startup code prepares memory before calling main."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+**Startup** is the sequence of operations between a reset and the application’s entry point. At reset, the CPU begins at an architecture-defined location. The first code to run can be built into the chip or stored in application flash, depending on the boot configuration.
+
+A **bootloader** is optional software that selects and starts an application image. Both the bootloader and the application can have their own startup routines.
+
+<ChipNote kind="fact">
+
+A writable initialized global can cost space twice. Flash holds its initial bytes and RAM holds its working copy.
+
+</ChipNote>
+
+## Flash and RAM
+
+Flash retains its contents when power is removed. RAM provides writable working storage. The linker groups code and data into sections and assigns them addresses.
+
+| Section | Typical contents | Startup work on a flash-based MCU |
+| --- | --- | --- |
+| `.text` | Instructions | Usually executed directly from flash |
+| `.rodata` | Read-only constants | Usually read directly from flash |
+| `.data` | Writable globals with nonzero initial values | Copy initial bytes from flash to RAM |
+| `.bss` | Zero-initialized globals and statics | Clear the reserved RAM |
+
+The executable needs to describe the size of a zero-filled section. It can avoid storing a flash copy of every zero.
+
+<ChipNote kind="try">
+
+An image contains 2 KiB of code, 128 bytes of initialized data and 512 bytes of BSS. Estimate flash and RAM use before stacks and alignment.
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+Flash needs 2,176 bytes. RAM needs 640 bytes. BSS requires no corresponding 512-byte flash payload.
+
+</details>
+
+## C runtime initialization
+
+On a typical flash-based Cortex-M board, reset loads the initial main stack pointer and reset handler address from the active vector table. The reset handler prepares the C environment.
+
+```c
+static unsigned retries = 3;
+static unsigned errors;
+```
+
+When these objects occupy RAM, the initial value for `retries` typically lives in a flash image of `.data`. The startup routine copies it into RAM. It clears `.bss` for `errors`. The linker script supplies the boundaries.
+
+```text
+copy [data_load, data_load + data_size) to data_start
+clear [bss_start, bss_end)
+run runtime initialization and constructors
+call main()
+```
+
+Boards may need clock or external memory initialization before some of these steps. Early code cannot assume ordinary globals are ready. To debug a failure before main, break at reset and compare the linker map with the actual copy source, destination and length.
+
+<ChipNote kind="warning">
+
+A bootloader that jumps into an application can leave interrupts, clocks and peripherals active. Document the handoff state instead of assuming power-on defaults.
+
+</ChipNote>
+
+## Load and execution addresses
+
+Consider a linker map for a small application.
+
+| Section | Initial image | Runtime range, inclusive |
+| --- | --- | --- |
+| `.data` | 0x08002000 | 0x20000000–0x2000000F |
+| `.bss` | None | 0x20000010–0x2000002F |
+
+Startup copies 16 bytes from flash and clears 32 bytes of RAM. A variable at RAM address 0x20000004 gets its initial bytes from flash offset 4 in the data image. When using an exclusive end address the copy stops at 0x20000010. A loop using an inclusive test with that same end would overwrite the next section.
+
+<ChipNote kind="debug">
+
+Break at the reset handler, after memory initialization and at main. Watch one initialized and one zero-initialized global at each stop. This separates startup failures from later application writes.
+
+</ChipNote>
+
+## Common interview questions
+
+**Why might code run only under a debugger?**
+
+The debugger may initialize RAM, clocks or external memory. Compare a cold boot with the debugger’s initialization script.
+
+**What must a retained record contain?**
+
+Include a format version, a validity check and a way to recognize an interrupted update. Verify the relevant reset retains the bank.
+
+**Will a watchdog reset preserve an error counter in BSS?**
+
+Normal startup clears it even if SRAM retained its bits. A retained record needs suitable hardware, a section excluded from clearing, and a validity check on boot.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. Which startup step gives a static counter its initial zero?
+2. How many words of four bytes fit in the example data section?
+3. Where is the first reset handler vector on Cortex-M4?
+4. Why check linker symbols after changing RAM size?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. Clearing its BSS region in a typical build.
+2. Four, because the region spans 16 bytes.
+3. At the boot vector base plus four bytes, after the initial MSP.
+4. The stack top and section bounds can still refer to the previous address range.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Initial MSP | Vector word 0 on Cortex-M |
+| Reset handler | Vector word 1 |
+| Initialized writable data | Copy from load address to runtime address |
+| BSS | Clear before ordinary C code |
+
+## References
+
+- [STM32 Cortex-M4 programming manual](https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf)
+
+**Related** · [Interactive Memory Map](/c-and-cpp/compiler-playground/#memory) · [Topic map](/#mind-map)

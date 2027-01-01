@@ -1,0 +1,123 @@
+---
+title: "Publish/subscribe"
+description: "A publisher sends an event without needing to know which subscribers receive it."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+**Publish/subscribe** is a communication pattern in which a publisher sends a message on a named channel, often called a **topic**. A subscriber registers interest in that topic. A dispatcher or messaging system delivers the message according to the subscription rules.
+
+<ChipNote kind="fact">
+
+A queued handle can be only a few bytes long and still keep an entire image buffer unavailable.
+
+</ChipNote>
+
+## Message delivery
+
+Suppose a temperature sensor publishes 24 °C. A display needs the current value and a logger needs a history. Both subscribe to temperature. A humidity subscriber receives nothing from that publication.
+
+| Delivery model | Result with two receivers |
+| --- | --- |
+| Single work queue | One receiver takes the reading |
+| Publish/subscribe | Both subscribers can receive the reading |
+
+A synchronous dispatcher calls subscribers before returning to the publisher. A slow callback delays the publisher. An asynchronous dispatcher queues work for later, which needs storage and a policy for full queues.
+
+For a small reading, copying the value into each subscriber’s queue gives each one an independent lifetime. For a large image, sharing one underlying allocation can save substantial RAM.
+
+<ChipNote kind="try">
+
+Two subscribers accept a frame and one rejects it. How many consumer references should remain after the publisher finishes?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+Two. Undo the rejected delivery and release the publisher’s own reference.
+
+</details>
+
+## Shared frame buffers
+
+A camera publishes frame 42 to a preview task and a recorder. With one shared work queue, whichever task dequeues first gets the frame. To deliver both copies, use a queue per subscriber or a shared log with independent cursors.
+
+For large frames, distribute handles into a buffer pool. Keep a publisher reference while dispatching.
+
+1. Acquire a reference before enqueueing a handle to each subscriber.
+2. Undo that reference immediately if the enqueue fails.
+3. Release the publisher reference after dispatch.
+4. Each consumer releases its reference after its last access. Return the buffer to the pool when the synchronized count reaches zero.
+
+Keep the frame immutable while shared. A preview can discard stale frames and release their references. A recorder may require backpressure or an explicit gap record. A slow subscriber can otherwise pin every buffer.
+
+<ChipNote kind="warning">
+
+Incrementing the reference count after enqueue can race with an immediate consumer release. Acquire the reference before exposing the handle.
+
+</ChipNote>
+
+## Slow subscribers
+
+A camera publishes 30 frames per second. A preview consumes 10 frames per second and keeps at most one queued image. A recorder consumes all 30 while storage keeps up.
+
+For the preview, replace an obsolete queued handle and release its old reference. For the recorder, every missed image needs a policy. A queue of six frames tolerates about 200 ms of complete recorder inactivity if initially empty. Repeated pauses still require a catch-up rate above 30 frames per second.
+
+Measure the age of the frame at delivery as well as drops. A preview showing a two-second-old image can technically be delivering every frame while remaining unusable.
+
+<ChipNote kind="debug">
+
+Tag every allocation with a generation number. Compare the generation in queued handles against the live slot before consuming. A mismatch points to premature reuse or a stale handle.
+
+</ChipNote>
+
+## Common interview questions
+
+**Which subscriber sets the lifetime of a shared frame?**
+
+The last owner to release it. One slow reader can hold a frame after all others have finished.
+
+**Why use separate queues for subscribers?**
+
+Each reader can progress independently and apply its own overflow policy.
+
+**What should happen on unsubscribe?**
+
+Stop new deliveries under the subscription lock, account for in-flight publishers, drain queued handles and release their references before destroying the queue.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. How many deliveries follow one publication to four subscribed readers?
+2. What does an overwrite queue preserve?
+3. When is a synchronous callback risky?
+4. Why forbid edits to a shared image?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. Up to four if each accepts one copy or handle.
+2. The latest pending update, with intermediate ones potentially skipped.
+3. When blocking or slow subscribers would delay the publishing path.
+4. Concurrent readers expect stable bytes throughout their ownership period.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Publisher | Produces a message |
+| Subscriber | Receives a matching publication |
+| Slow consumer | Bound backlog and define loss policy |
+| Shared buffer | Release on last reference |
+
+## References
+
+- [FreeRTOS kernel reference manual](https://www.freertos.org/media/2018/FreeRTOS_Reference_Manual_V10.0.0.pdf)
+
+**Related** · [Queues](/concurrency/queues/) · [Topic map](/#mind-map)

@@ -1,0 +1,135 @@
+---
+title: "Software timers"
+description: "Several software deadlines can share one hardware timer programmed for the next deadline."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **hardware timer** counts clock ticks and can generate an interrupt at a selected count. A **software timer** is a record in memory describing when some action should occur. Several software timers can use the same hardware counter as their time source.
+
+<ChipNote kind="fact">
+
+A timer’s deadline is the target time. Its callback can start later if the timer worker is busy.
+
+</ChipNote>
+
+## Deadlines and periods
+
+A **delay** is a duration. A **deadline** is the point on the clock when the delay expires. If the clock reads 100 ms and the requested delay is 30 ms, the deadline is 130 ms.
+
+- A **one-shot timer** expires once and is removed.
+- A **periodic timer** receives a new deadline after each expiration.
+- A **callback** is the function associated with the expiration.
+
+## Timer service
+
+Only the earliest pending deadline needs a hardware alarm. Store the others in a collection. When the alarm fires, check the current time and remove every timer already due. The worker may start late, so testing for exact equality can lose expirations.
+
+Inserting an earlier timer or cancelling the earliest one also changes when the next alarm should fire. Those operations must notify whichever code owns the hardware compare register.
+
+<ChipNote kind="try">
+
+The clock is at 75 ms. Deadlines are 80, 87 and 104. A new timer requests 3 ms. What should the next alarm be?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+78 ms. The new absolute deadline precedes 80, so reprogram the alarm.
+
+</details>
+
+## Timer queue and worker
+
+At time 100 ms, A is due at 130, B at 110 and C at 130. Store absolute deadlines on a monotonic time base. Program the compare for 110. If D arrives at 105 with a deadline of 108, wake the timer worker to reprogram the compare.
+
+```text
+timer ISR:
+    acknowledge compare
+    post persistent wakeup to worker
+
+worker loop:
+    wait for notification (insert, cancel or compare)
+    lock timer set
+    move every deadline <= now into a local due list
+    rearm for earliest remaining deadline or disable compare
+    if deadline passed while arming, post another wakeup
+    unlock timer set
+    dispatch due callbacks
+```
+
+At 108 the worker takes D and arms B. At 110 it takes B and arms 130. At 130 it removes both A and C before dispatching either. A counting notification or semaphore preserves a wakeup arriving before the next wait. Keep callbacks bounded or hand them to a separate executor.
+
+An array scan costs O(n) per search and works well for a small fixed limit. A min-heap exposes the earliest deadline in O(1) and inserts in O(log n). Use extended timestamps or a wrap-aware comparison with a bounded horizon.
+
+<ChipNote kind="warning">
+
+A compare target can pass while the register is being programmed. Recheck the clock and pending status using the device’s documented sequence.
+
+</ChipNote>
+
+## Timer cancellation
+
+Suppose a worker copies an expired timer to a local list before calling its callback. Another task cancels the timer while it is on that list. Removing a record from the active collection alone cannot prevent this callback.
+
+One design gives every timer slot a generation number. Each queued record contains the generation observed at expiration. Under the same lock, cancellation invalidates the generation and dispatch verifies it before marking the callback running. Reject stale records. Define what happens if cancellation finds a callback already running.
+
+If the caller will free callback data, provide a way to wait for an active callback to finish before freeing it. Avoid waiting from the callback itself.
+
+<ChipNote kind="debug">
+
+Log requested deadline, actual interrupt time and callback start. A late interrupt suggests masking or programming delay. An on-time interrupt followed by a late callback points to worker scheduling.
+
+</ChipNote>
+
+## Common interview questions
+
+**Two timers share a deadline. Which runs first?**
+
+Specify a tie rule such as insertion order or priority. Remove both from the due set so neither needs another hardware tick.
+
+**Why run callbacks outside the timer lock?**
+
+A callback may schedule or cancel another timer. Holding the lock through user code can deadlock and delays all timer changes.
+
+**How do you prevent a periodic timer from drifting?**
+
+Advance from the previous deadline. For a 10 ms period due at 130 but handled at 133, schedule 140. Define whether missed periods are skipped or replayed.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. How many alarms are necessary for four equal deadlines?
+2. What happens when the earliest deadline is cancelled?
+3. Why test less than or equal to now?
+4. What is the scan cost for 16 active entries?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. One hardware alarm can make all four timers due together.
+2. Rearm for the next earliest deadline or disable the compare if none remain.
+3. Worker latency can cause exact equality to be missed.
+4. At most 16 candidate checks in a simple unsorted minimum search.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Deadline | Current time plus delay |
+| Next alarm | Earliest active deadline |
+| Expired timer | Deadline reached or passed |
+| Periodic phase | Advance from the scheduled deadline |
+
+## References
+
+- [STM32 timer cookbook](https://www.st.com/resource/en/application_note/an4776-generalpurpose-timer-cookbook-for-stm32-microcontrollers-stmicroelectronics.pdf)
+- [FreeRTOS kernel reference manual](https://www.freertos.org/media/2018/FreeRTOS_Reference_Manual_V10.0.0.pdf)
+
+**Related** · [Hardware timers](/hardware/hw-timer/) · [FreeRTOS tasks & scheduling](/concurrency/tasks/) · [Topic map](/#mind-map)

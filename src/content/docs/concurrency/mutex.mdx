@@ -1,0 +1,126 @@
+---
+title: "Mutexes"
+description: "A mutex lets one thread at a time use a shared resource."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **mutex** (mutual exclusion lock) is a lock with an owner. A task acquires it before entering a **critical section**, the code that accesses a shared resource. The owner releases it when the resource is consistent and ready for another task.
+
+<ChipNote kind="fact">
+
+Ownership is what allows a scheduler to identify the task delaying a higher-priority waiter. A general event semaphore need not have an owner.
+
+</ChipNote>
+
+## Lock and unlock
+
+Suppose two tasks share a serial port. Sending a message takes several writes. If the tasks alternate writes, the receiver may see parts of two messages mixed together.
+
+```text
+prepare message
+lock(port_mutex)
+write header
+write payload
+unlock(port_mutex)
+```
+
+The mutex covers the full message. Locking each individual write would still allow another header between the header and payload. Every task using the port must follow the same convention.
+
+If a second task requests an owned mutex, a blocking lock puts it to sleep until it can acquire the mutex. A try-lock returns immediately if it cannot acquire it. A timed lock bounds the wait. Always check the result before entering the protected code.
+
+An interrupt handler cannot wait for a task to release a mutex. Use a suitable handoff to a task instead.
+
+<ChipNote kind="try">
+
+A task owns a nonrecursive mutex and calls a helper that tries to lock it again. What can happen?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+It can wait for its own release. Make the helper’s locking contract explicit or return an error if the API supports detection.
+
+</details>
+
+## Priority inversion
+
+A logger acquires the SPI bus. A high-priority control task wakes and blocks on that mutex. A medium-priority computation now preempts the logger. The control task cannot proceed until the logger runs again and releases the bus. This is priority inversion.
+
+With priority inheritance, the owner temporarily inherits sufficient priority to finish the protected work. It still has to finish the transaction. A long flash transfer can exceed a deadline even when inheritance works.
+
+Keep the bus configuration, chip select and transfer under one ownership rule. Prepare buffers before acquiring the lock and release it on every error path. For asynchronous DMA, keep ownership until completion or let a dedicated bus task manage requests.
+
+<ChipNote kind="warning">
+
+A timeout means the caller failed to gain ownership. It must avoid the protected operation and unwind any earlier acquisitions.
+
+</ChipNote>
+
+## Lock ordering
+
+Consider a logger using a buffer pool and an SPI bus. Both resources have their own mutex.
+
+| Step | Logger | Display |
+| --- | --- | --- |
+| 1 | Acquires pool | Acquires bus |
+| 2 | Waits for bus | Waits for pool |
+
+Neither task can reach its unlock. One solution is to establish a global order, pool before bus. Another is to reserve a buffer under the pool lock, release that lock, then request the bus. The second approach works only if ownership keeps the reserved buffer valid after the pool lock is released.
+
+<ChipNote kind="debug">
+
+Measure wait duration separately from hold duration. A short operation can have a long wait if the current owner is preempted or blocks inside the lock.
+
+</ChipNote>
+
+## Common interview questions
+
+**Does inheritance fix a lock cycle?**
+
+No. Raising a blocked owner’s priority cannot remove a circular dependency.
+
+**Can an ISR release a task’s mutex when DMA finishes?**
+
+An ISR should signal completion using an ISR-safe operation. The owning task can then release its mutex.
+
+**How could two correct mutexes still deadlock?**
+
+One task holds the bus and waits for a buffer while another holds the buffer and waits for the bus. Acquire them in one global order or reserve the buffer before requesting the bus everywhere.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. What must happen on an error after a successful lock?
+2. Which part of a two-message transaction needs protection?
+3. What does a failed try-lock leave unchanged?
+4. Why move formatting before acquiring a serial port lock?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. Release the mutex on the error path, after restoring a valid state.
+2. All operations that must appear together to other users of the device.
+3. Ownership. The caller has acquired no right to enter the critical section.
+4. It shortens the hold time while keeping output serialized.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Acquire | Check result before use |
+| Release | Owner unlocks on each exit |
+| Deadlock prevention | Consistent lock order |
+| Priority inversion | Bound hold time and consider inheritance |
+
+## References
+
+- [FreeRTOS kernel reference manual](https://www.freertos.org/media/2018/FreeRTOS_Reference_Manual_V10.0.0.pdf)
+
+**Related** · [Synchronization](/concurrency/sync/) · [Topic map](/#mind-map)

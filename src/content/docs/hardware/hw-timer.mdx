@@ -1,0 +1,132 @@
+---
+title: "Hardware timers"
+description: "A hardware timer counts clock ticks and can signal an interrupt on a configured event."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+A **hardware timer** is a peripheral that counts clock pulses independently of the instructions the CPU executes. One increment is a **tick**. The time between increments determines the smallest interval the counter can represent.
+
+<ChipNote kind="fact">
+
+Resolution is the smallest tick interval. Accuracy depends on the actual clock. A finer prescaler setting cannot remove oscillator error.
+
+</ChipNote>
+
+## Timer components
+
+| Component | Function |
+| --- | --- |
+| Clock source | Supplies pulses to the timer |
+| Prescaler | Divides the clock frequency |
+| Counter | Holds the current tick count |
+| Reload or period register | Sets the repeat boundary on many timers |
+| Compare register | Selects a count at which an event occurs |
+
+At 1 MHz, one tick lasts 1 µs. A free-running 16-bit up-counter visits 65,536 values, from 0 through 65,535. It returns to zero every 65.536 ms.
+
+## Elapsed time
+
+If one timestamp is 65,530 and the next is 4, the counter advanced six ticks to zero and four more to 4. The elapsed time is 10 µs, assuming less than one full counter period passed. A 16-bit unsigned difference gives the same result. Longer measurements need a wider counter or overflow tracking.
+
+<ChipNote kind="try">
+
+A 16-bit counter runs at 2 MHz. What is its tick period and wrap time?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+One tick is 0.5 µs. All 65,536 counts take 32.768 ms.
+
+</details>
+
+## Periodic timer configuration
+
+Assume a timer with a divide-by-`PSC + 1` prescaler and an up-counter that visits zero through `ARR` inclusive. Its update frequency is `timer_clock / ((PSC + 1) × (ARR + 1))`.
+
+| Setting | Result |
+| --- | --- |
+| Input clock | 48 MHz |
+| PSC = 47 | 1 MHz counter, 1 µs per count |
+| ARR = 999 | 1,000 counts per update |
+| Update frequency | 1 kHz |
+
+Verify the actual timer clock in the clock tree. A CPU frequency change may leave the timer unchanged. Check when buffered register writes take effect and whether forcing an update sets a pending flag.
+
+A compare channel matches a chosen count. An input capture channel latches the count on an external edge, letting software read the timestamp later without adding ISR latency to the measurement.
+
+<ChipNote kind="warning">
+
+A reload value of 1,000 gives 1,001 ticks on a zero-based inclusive counter. The same off-by-one error repeats every period.
+
+</ChipNote>
+
+## Input capture and PWM
+
+A timer can measure a pulse by saving the count at each edge. With a 1 MHz counter, suppose a rising edge occurs at 1,000, a falling edge at 1,250 and the next rising edge at 2,000.
+
+| Measurement | Computation | Result |
+| --- | --- | --- |
+| High time | 1,250 − 1,000 | 250 µs |
+| Period | 2,000 − 1,000 | 1 ms |
+| Duty cycle | 250 ÷ 1,000 | 25% |
+
+To generate that waveform in an edge-aligned PWM mode where output is high while the count is below compare, use counts 0 through 999 and a compare of 250. Verify the polarity and boundary behavior in the timer manual.
+
+<ChipNote kind="debug">
+
+Measure a hardware compare output alongside a pin toggled in the ISR. A stable compare edge and jittery software edge point to variable interrupt latency.
+
+</ChipNote>
+
+## Common interview questions
+
+**How do you extend the range without changing width?**
+
+Divide the timer clock to increase the tick duration, or count overflows in software if you can service them reliably.
+
+**Why might a captured timestamp be overwritten?**
+
+A later edge can arrive before software reads the capture register. Check overcapture flags and consider DMA for sustained traffic.
+
+**What if an output pin toggles once per update?**
+
+A complete cycle takes two toggles. A 1 kHz update produces a 500 Hz square wave, assuming no missed toggles.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. How long are 200 ticks at 4 MHz?
+2. What prescaler divides 24 MHz down to 1 MHz under the stated convention?
+3. What frequency has a 250 µs period?
+4. How many counts are high for 60% of a 500-tick cycle?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. 50 µs. Each tick lasts 0.25 µs.
+2. 23. The divider is the programmed value plus one.
+3. 4 kHz, the reciprocal of 0.00025 seconds.
+4. 300. Multiply the period count by 0.6.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Tick duration | 1 divided by counter frequency |
+| Inclusive period | Reload value plus one ticks |
+| Frequency | 1 divided by period |
+| Duty cycle | High time divided by period |
+
+## References
+
+- [STM32 timer cookbook](https://www.st.com/resource/en/application_note/an4776-generalpurpose-timer-cookbook-for-stm32-microcontrollers-stmicroelectronics.pdf)
+
+**Related** · [Software timers](/labs/timers/) · [Topic map](/#mind-map)

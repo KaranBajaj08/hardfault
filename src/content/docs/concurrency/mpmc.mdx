@@ -1,0 +1,140 @@
+---
+title: "MPMC ring buffer"
+description: "With more than one producer or consumer, threads need coordination when claiming the same slot."
+---
+
+import ChipNote from '../../../components/ChipNote.astro';
+
+**MPMC** means multiple producers, multiple consumers. Several tasks can insert items into one queue and several workers can remove them. Each successful receive transfers one item to one worker.
+
+<ChipNote kind="fact">
+
+Mutual exclusion protects queue contents. Condition variables decide when waiting threads should check those contents again.
+
+</ChipNote>
+
+## Shared indices
+
+In a simple ring, a producer reads head, writes a slot and advances head. Two producers may read the same head before either advances it. Both would write the same slot. Two consumers can similarly remove the same item.
+
+A basic design protects the queue with a single mutex. The protected state includes the array, the read and write positions and the number of occupied slots.
+
+| State | Producer action | Consumer action |
+| --- | --- | --- |
+| Empty | Add an item | Wait for data |
+| Partly full | Add an item | Remove an item |
+| Full | Wait for space | Remove an item |
+
+A waiting task must release the mutex so another task can change the queue. Condition variables provide that operation. A nonblocking version can report full or empty immediately instead.
+
+<ChipNote kind="try">
+
+Two producers wake with one slot free. Can both insert?
+
+</ChipNote>
+
+<details>
+<summary>Show answer</summary>
+
+Only the first to reserve the slot under the mutex. The other must recheck capacity when it obtains the lock.
+
+</details>
+
+## Slot reservation and publication
+
+Producer A reserves slot 0 and pauses. B reserves slot 1, writes it and advances a shared published position to 2. A consumer sees two available items even though slot 0 is incomplete. Making the reservation counter atomic alone leaves this hole.
+
+A straightforward multiple-producer, multiple-consumer queue uses one mutex and two condition variables. The count allows all N slots to be used.
+
+```text
+put(value)                      get()
+  lock(m)                         lock(m)
+  while count == N                while count == 0
+    wait(space, m)                  wait(items, m)
+  data[head] = value              value = data[tail]
+  head = (head + 1) % N           tail = (tail + 1) % N
+  count += 1                      count -= 1
+  signal(items)                   signal(space)
+  unlock(m)                       unlock(m)
+                                  return value
+```
+
+The lock keeps the payload write and count change together. Waiting releases the mutex and reacquires it before returning. Keep processing outside the lock. For an interrupt producer use an ISR-safe queue instead.
+
+<ChipNote kind="warning">
+
+A single sentinel consumed by one worker can leave the other workers asleep. A shared closing predicate and broadcast handles every waiter.
+
+</ChipNote>
+
+## Queue closure
+
+Stopping the workers needs a state that survives a notification. Store a closed flag under the queue lock.
+
+```text
+close:
+    lock
+    closed = true
+    broadcast(items)
+    broadcast(space)
+    unlock
+```
+
+Receivers wait while empty and open. Once closed they drain any accepted items, then return an end-of-stream result. Producers wait while full and open. They reject submissions after closure even if space becomes available. Wake both groups because either can be asleep when close begins. Join all users before destroying the synchronization objects.
+
+<ChipNote kind="debug">
+
+Track successful enqueues, dequeues and the count under the same lock. At any instant successful enqueues minus dequeues should equal occupancy, absent explicit discards.
+
+</ChipNote>
+
+## Common interview questions
+
+**Why can completion order differ from FIFO order?**
+
+Two workers can remove items in order and finish them at different speeds. Record sequence numbers at removal.
+
+**Can an atomic head increment replace the mutex?**
+
+It can reserve a position without proving its payload is ready. A concurrent design also needs safe publication and slot reuse.
+
+**How would you test for duplicate delivery?**
+
+Tag each item with producer ID and a sequence number. Run with a tiny queue through many wraps. Check every accepted pair appears exactly once, recording dequeue order under the lock.
+
+## Practice
+
+<ChipNote kind="question" label="Practice questions">
+
+1. Which predicate lets a producer proceed?
+2. Which condition should a receive notify?
+3. What happens to accepted items at shutdown in this design?
+4. What does count equal to capacity mean?
+
+</ChipNote>
+
+<details>
+<summary>Answers and explanations</summary>
+
+1. At least one free slot and the queue still open.
+2. Space, because one slot has become available.
+3. Consumers drain them before returning end of stream.
+4. Full. The explicit count distinguishes it from empty.
+
+</details>
+
+## Quick reference
+
+| Concept | Key detail |
+| --- | --- |
+| Producer waits | Queue full and open |
+| Consumer waits | Queue empty and open |
+| Notify data | After inserting |
+| Notify space | After removing |
+
+## References
+
+- [POSIX condition variable waits](https://man7.org/linux/man-pages/man3/pthread_cond_wait.3p.html)
+- [Linux kernel circular buffers](https://docs.kernel.org/core-api/circular-buffers.html)
+
+**Related** · [Condition variables](/concurrency/condition-variable/) · [Topic map](/#mind-map)

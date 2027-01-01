@@ -1,15 +1,56 @@
 ---
 import groups from './hardfault-topics.json';
 
-const lab = '/c-and-cpp/compiler-playground/';
-const destinations: Partial<Record<string, string>> = {
-  bits: '/c-and-cpp/bit-manipulation/',
-  arrays: '/c-and-cpp/arrays-and-pointers/',
-  arithmetic: '/c-and-cpp/pointer-arithmetic/',
-  addressing: '/c-and-cpp/memory-addressing/',
-  'compile-c': lab,
-  'mock-interview': '/mock-interview/',
-  layout: lab + '#memory',
+const destinations: Record<string, string> = {
+  "bits": "/c-and-cpp/bit-manipulation/",
+  "arrays": "/c-and-cpp/arrays-and-pointers/",
+  "arithmetic": "/c-and-cpp/pointer-arithmetic/",
+  "addressing": "/c-and-cpp/memory-addressing/",
+  "compile-c": "/c-and-cpp/compiler-playground/",
+  "layout": "/c-and-cpp/compiler-playground/#memory",
+  "mock-interview": "/mock-interview/",
+  "strings": "/c-and-cpp/strings/",
+  "matrix": "/c-and-cpp/matrix/",
+  "structs": "/c-and-cpp/structs/",
+  "lists": "/c-and-cpp/lists/",
+  "trees": "/c-and-cpp/trees/",
+  "frames": "/hardware/frames/",
+  "boot": "/hardware/boot/",
+  "regs": "/hardware/regs/",
+  "irq": "/hardware/irq/",
+  "hw-timer": "/hardware/hw-timer/",
+  "tasks": "/concurrency/tasks/",
+  "queues": "/concurrency/queues/",
+  "sync": "/concurrency/sync/",
+  "mutex": "/concurrency/mutex/",
+  "semaphore": "/concurrency/semaphore/",
+  "condition-variable": "/concurrency/condition-variable/",
+  "spinlock": "/concurrency/spinlock/",
+  "memory-ordering": "/concurrency/memory-ordering/",
+  "memory-barriers": "/concurrency/memory-barriers/",
+  "race": "/concurrency/race/",
+  "ring": "/concurrency/ring/",
+  "spsc": "/concurrency/spsc/",
+  "mpmc": "/concurrency/mpmc/",
+  "pubsub": "/concurrency/pubsub/",
+  "allocator": "/labs/allocator/",
+  "timers": "/labs/timers/",
+  "scheduler": "/labs/scheduler/",
+  "uart": "/labs/uart/",
+  "write-memcpy": "/labs/write-memcpy/",
+  "write-memmove": "/labs/write-memmove/",
+  "write-atoi": "/labs/write-atoi/",
+  "i2c": "/protocols/i2c/",
+  "spi": "/protocols/spi/",
+  "uart-protocol": "/protocols/uart-protocol/",
+  "choose-protocol": "/protocols/choose-protocol/",
+  "cortex-registers": "/cortex-m/cortex-registers/",
+  "cortex-memory": "/cortex-m/cortex-memory/",
+  "cortex-exceptions": "/cortex-m/cortex-exceptions/",
+  "write-isr": "/cortex-m/write-isr/",
+  "thumb-basics": "/assembly/thumb-basics/",
+  "assembly-branches": "/assembly/assembly-branches/",
+  "assembly-calls": "/assembly/assembly-calls/"
 };
 const branches = [
   { key: 'c', label: 'C foundations', hint: 'Strings, lists, trees', mark: '{ }' },
@@ -28,7 +69,7 @@ const catalog = tracks.map((track, i) => ({ ...track, topics: groups[i] }));
 const lanes = [['c', 'labs'], ['hardware', 'cortex-m', 'assembly'], ['os', 'protocols', 'tools']];
 const symbols = ['{ }', '▤', '⇄'];
 const total = groups.flat().length;
-const status = (id: string) => (id === 'bits' || id === 'arrays' || id === 'arithmetic') ? 'Read now' : id === 'choose-protocol' ? 'Quick guide' : (id === 'compile-c' || id === 'addressing' || id === 'layout' || id === 'mock-interview') ? 'Interactive' : 'Planned';
+const status = (id: string) => groups[7].some(t => t.id === id) ? 'Interactive' : 'Read now';
 ---
 <div class="hf-home not-content">
   <section id="mind-map" class="map" aria-labelledby="map-title">
@@ -51,17 +92,10 @@ const status = (id: string) => (id === 'bits' || id === 'arrays' || id === 'arit
                 <ul class="map-leaves">
                   {branch.topics.map(t => (
                     <li>
-                      {destinations[t.id] ? (
-                        <a class="map-node" href={destinations[t.id]}>
-                          <span>{t.title}</span>
-                          <span class="node-tag live">{status(t.id)}</span>
-                        </a>
-                      ) : (
-                        <button class="map-node" type="button" data-map-topic={t.id} aria-haspopup="dialog">
-                          <span>{t.title}</span>
-                          {status(t.id) !== 'Planned' && <span class="node-tag live">{status(t.id)}</span>}
-                        </button>
-                      )}
+                      <a class="map-node" href={destinations[t.id]}>
+                        <span>{t.title}</span>
+                        <span class="node-tag live">{status(t.id)}</span>
+                      </a>
                     </li>
                   ))}
                 </ul>
@@ -71,19 +105,11 @@ const status = (id: string) => (id === 'bits' || id === 'arrays' || id === 'arit
         </div>
       ))}
     </div>
-    <dialog class="topic-dialog" aria-labelledby="open-topic-title">
-      <button type="button" class="close-topic" aria-label="Close topic" autofocus>×</button>
-      <p class="eyebrow" data-dialog-track></p>
-      <h3 id="open-topic-title"></h3>
-      <p class="dialog-status" data-dialog-status></p>
-      <div data-dialog-body></div>
-    </dialog>
   </section>
 
   <section id="topics" class="topics" tabindex="-1" aria-labelledby="topic-heading">
     <a href="#mind-map" class="back-map">↑ Back to the mind map</a>
     <h2 id="topic-heading">Topic list</h2>
-    <p>Topics marked Planned don’t have a lesson yet.</p>
     <div class="filters" aria-label="Filter by topic">
       <button type="button" data-track="all" aria-pressed="true">All topics</button>
       {tracks.map(b => <button type="button" data-track={b.key} aria-pressed="false">{b.label}</button>)}
@@ -92,25 +118,10 @@ const status = (id: string) => (id === 'bits' || id === 'arrays' || id === 'arit
       {catalog.map(b => (
         <section class="track" id={`track-${b.key}`} data-group={b.key} aria-label={b.label}>
           <h3>{b.label}</h3>
-          {b.topics.map(t => destinations[t.id] ? (
+          {b.topics.map(t => (
             <a class="topic-link" id={t.id} href={destinations[t.id]}>
-              <span>{t.title}</span><span class="status available">{status(t.id)}</span>
+            <span>{t.title}</span><span class="status available">{status(t.id)}</span>
             </a>
-          ) : (
-            <details id={t.id}>
-              <summary><span>{t.title}</span><span class:list={['status', { available: status(t.id) !== 'Planned' }]}>{status(t.id)}</span></summary>
-              <div class="detail">
-                <p>{t.desc}</p>
-                {t.id === 'choose-protocol' && (
-                  <ul class="protocol-guide">
-                    <li><strong>I²C:</strong> Several devices can share two signal wires. This is useful for parts such as a temperature sensor and an EEPROM, as long as their addresses don’t conflict.</li>
-                    <li><strong>SPI:</strong> SPI is a common choice for displays and flash chips that transfer more data. It usually uses more pins than I²C, including a separate chip-select line for each device.</li>
-                    <li><strong>UART:</strong> UART works well for links such as a debug console or GPS module. There’s no shared clock, so both ends use the same baud rate and frame format.</li>
-                  </ul>
-                )}
-                {t.prereqs.length > 0 && <p>Related topics: {t.prereqs.map((dep, i) => <>{i ? ', ' : ''}<a href={destinations[dep.id] ?? `#${dep.id}`}>{dep.title}</a></>)}</p>}
-              </div>
-            </details>
           ))}
         </section>
       ))}
@@ -123,52 +134,11 @@ const status = (id: string) => (id === 'bits' || id === 'arrays' || id === 'arit
   if (root) {
     const sections = [...root.querySelectorAll<HTMLElement>('[data-group]')];
     const filters = [...root.querySelectorAll<HTMLButtonElement>('[data-track]')];
-    const dialog = root.querySelector<HTMLDialogElement>('.topic-dialog')!;
-    const body = dialog.querySelector<HTMLElement>('[data-dialog-body]')!;
-    let opener: HTMLButtonElement | null = null;
     function selectTrack(track: string) {
       sections.forEach(section => { section.hidden = track !== 'all' && track !== section.dataset.group; });
       filters.forEach(filter => filter.setAttribute('aria-pressed', String(track === filter.dataset.track)));
     }
-    function findTopic(id: string) {
-      const detail = document.getElementById(id);
-      return detail instanceof HTMLDetailsElement && root?.contains(detail) ? detail : null;
-    }
-    function jumpToTopic(id: string) {
-      const detail = findTopic(id);
-      if (!detail) return;
-      const track = detail.closest<HTMLElement>('[data-group]')?.dataset.group;
-      if (track) selectTrack(track);
-      detail.open = true;
-      detail.querySelector('summary')?.focus({ preventScroll: true });
-      detail.scrollIntoView({ block: 'center' });
-    }
-    function openTopic(id: string) {
-      const detail = findTopic(id);
-      const desc = detail?.querySelector('.detail');
-      if (!detail || !desc) return;
-      dialog.querySelector('#open-topic-title')!.textContent = detail.querySelector('summary span')!.textContent;
-      dialog.querySelector('[data-dialog-track]')!.textContent = detail.closest('.track')?.querySelector('h3')?.textContent ?? '';
-      dialog.querySelector('[data-dialog-status]')!.textContent = detail.querySelector('.status')!.textContent;
-      body.replaceChildren(desc.cloneNode(true));
-      if (!dialog.open) dialog.showModal();
-      dialog.querySelector<HTMLButtonElement>('.close-topic')?.focus({ preventScroll: true });
-    }
     filters.forEach(filter => filter.addEventListener('click', () => selectTrack(filter.dataset.track ?? 'all')));
-    root.querySelectorAll<HTMLButtonElement>('[data-map-topic]').forEach(btn =>
-      btn.addEventListener('click', () => { opener = btn; openTopic(btn.dataset.mapTopic ?? ''); }));
-    dialog.querySelector('.close-topic')!.addEventListener('click', () => dialog.close());
-    dialog.addEventListener('close', () => opener?.focus({ preventScroll: true }));
-    root.addEventListener('click', e => {
-      if (!(e.target instanceof Element)) return;
-      const link = e.target.closest<HTMLAnchorElement>('.detail a[href^="#"]');
-      if (!link) return;
-      const id = link.hash.slice(1);
-      if (!findTopic(id)) return;
-      e.preventDefault();
-      if (dialog.open && dialog.contains(link)) openTopic(id);
-      else jumpToTopic(id);
-    });
   }
 </script>
 <style>
@@ -212,11 +182,6 @@ const status = (id: string) => (id === 'bits' || id === 'arrays' || id === 'arit
   .map-node:hover,.map-node:focus-visible { background:var(--wash); border-color:var(--twig); }
   .node-tag.live { margin-inline-start:auto; flex:none; color:#185538; background:#e3efe0; border-radius:5px; padding:3px 5px; font-size:10px; }
   .map-foot { margin-top:14px!important; font-size:12px; }
-  .topic-dialog { box-sizing:border-box; width:calc(100% - 28px); max-width:33rem; max-height:80dvh; overflow:auto; background:#fffdf6; border:1px solid #a9bca6; border-radius:16px; padding:23px; color:var(--ink); box-shadow:0 20px 80px #142d2966; }
-  .topic-dialog::backdrop { background:#12262199; }
-  .topic-dialog h3 { font-size:clamp(21px,4vw,28px); line-height:1.17; margin-top:3px; padding-inline-end:33px; }
-  .topic-dialog .dialog-status { margin:7px 0 11px; font-size:12px; font-weight:700; color:var(--green); }
-  .topic-dialog .detail { display:grid; gap:8px; padding:0; }
   .close-topic { position:absolute; top:9px; right:10px; min-width:40px; min-height:40px; border:1px solid var(--border); border-radius:9px; background:#eef4e8; font-size:23px; line-height:1; }
   @media(min-width:851px) {
     .map-branch { position:relative; }
@@ -245,15 +210,10 @@ const status = (id: string) => (id === 'bits' || id === 'arrays' || id === 'arit
   .track h3 { margin:7px 0; color:var(--green); font-size:15px; }
   a.map-node,.topic-link { color:var(--ink); text-decoration:none; }
   .topic-link:is(:hover,:focus-visible) { background:var(--wash); }
-  details,.topic-link { border-top:1px solid #dbe1d3; }
-  summary,.topic-link { display:grid; align-items:center; grid-template-columns:1fr auto; gap:6px; color:var(--ink); cursor:pointer; list-style:none; min-height:43px; font-size:14px; font-weight:650; }
-  summary::-webkit-details-marker { display:none; }
+  .topic-link { border-top:1px solid #dbe1d3; }
+  .topic-link { display:grid; align-items:center; grid-template-columns:1fr auto; gap:6px; color:var(--ink); cursor:pointer; list-style:none; min-height:43px; font-size:14px; font-weight:650; }
   .status { color:#4f5b50; font-size:11px; font-weight:700; background:#eeefe6; border-radius:20px; padding:1px 8px; white-space:nowrap; }
   .status.available { color:#135839; background:#dcefdc; }
-  .detail { padding:0 0 12px; }
-  .protocol-guide { list-style:disc; padding-inline-start:1.25rem; margin:8px 0; font-size:14px; color:var(--quiet); }
-  .protocol-guide li + li { margin-top:6px; }
-  .detail a { color:var(--green); text-decoration:underline; }
   :focus-visible { outline:2px solid #176545; outline-offset:3px; }
 
   @media(max-width:620px) {

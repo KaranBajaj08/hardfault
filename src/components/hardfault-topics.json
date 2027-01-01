@@ -168,7 +168,7 @@
     },
     {
       "id": "race",
-      "title": "Interrupt race",
+      "title": "Interrupt race conditions",
       "desc": "If an interrupt updates a sample between two reads, a task can pair an old sensor ID with a new reading.",
       "prereqs": []
     },
@@ -200,7 +200,7 @@
   [
     {
       "id": "allocator",
-      "title": "Fixed-pool memory allocator",
+      "title": "Memory pool allocation",
       "desc": "A fixed-pool allocator hands out blocks from a reserved region and tracks which blocks are free.",
       "prereqs": [
         {
@@ -215,7 +215,7 @@
     },
     {
       "id": "timers",
-      "title": "Many software timers, one hardware timer",
+      "title": "Software timers",
       "desc": "Several software deadlines can share one hardware timer programmed for the next deadline.",
       "prereqs": [
         {
@@ -260,7 +260,7 @@
     },
     {
       "id": "write-memcpy",
-      "title": "Implement memcpy in C",
+      "title": "memcpy in C",
       "desc": "Copy a fixed number of bytes between non-overlapping ranges. Test the byte count and the boundaries.",
       "prereqs": [
         {
@@ -271,18 +271,18 @@
     },
     {
       "id": "write-memmove",
-      "title": "Implement memmove in C",
+      "title": "memmove in C",
       "desc": "When two ranges overlap, the copy direction can determine whether unread source bytes are overwritten.",
       "prereqs": [
         {
           "id": "write-memcpy",
-          "title": "Implement memcpy in C"
+          "title": "memcpy in C"
         }
       ]
     },
     {
       "id": "write-atoi",
-      "title": "Implement atoi in C",
+      "title": "atoi in C",
       "desc": "Convert decimal text to an integer by handling whitespace, a sign, and digits. A checked version also reports overflow.",
       "prereqs": [
         {
@@ -313,7 +313,7 @@
     },
     {
       "id": "choose-protocol",
-      "title": "When to use I²C, SPI, or UART",
+      "title": "I²C, SPI and UART comparison",
       "desc": "Compare pin count, speed, and how many devices share the connection.",
       "prereqs": []
     }
@@ -353,7 +353,7 @@
     },
     {
       "id": "write-isr",
-      "title": "How to write an ISR",
+      "title": "Interrupt service routines",
       "desc": "A timer ISR can acknowledge the interrupt, record the event, and leave longer work to the main loop or a task.",
       "prereqs": [
         {
@@ -366,7 +366,7 @@
   [
     {
       "id": "thumb-basics",
-      "title": "Reading Thumb assembly",
+      "title": "Thumb assembly",
       "desc": "Read register moves, memory loads and stores, and arithmetic in Cortex-M disassembly.",
       "prereqs": [
         {
@@ -382,7 +382,7 @@
       "prereqs": [
         {
           "id": "thumb-basics",
-          "title": "Reading Thumb assembly"
+          "title": "Thumb assembly"
         }
       ]
     },
@@ -393,7 +393,7 @@
       "prereqs": [
         {
           "id": "thumb-basics",
-          "title": "Reading Thumb assembly"
+          "title": "Thumb assembly"
         },
         {
           "id": "frames",
